@@ -4,13 +4,14 @@ import SwiftUI
 /// lives countdown stays live.
 struct TopBarView: View {
     @ObservedObject var store: ProgressStore
+    var onShop: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             HStack(spacing: 10) {
-                chip(symbol: "🐾", text: "\(store.progress.wallet.coins)")
+                chip(symbol: "🐾", text: "\(store.progress.wallet.coins)", plus: true)
                 livesChip
-                chip(symbol: "💎", text: "\(store.progress.wallet.gems)")
+                chip(symbol: "💎", text: "\(store.progress.wallet.gems)", plus: true)
                 Spacer()
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 20))
@@ -36,13 +37,22 @@ struct TopBarView: View {
         .background(.black.opacity(0.18), in: Capsule())
     }
 
-    private func chip(symbol: String, text: String) -> some View {
-        HStack(spacing: 5) {
-            Text(symbol)
-            Text(text).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
+    private func chip(symbol: String, text: String, plus: Bool = false) -> some View {
+        Button(action: plus ? onShop : {}) {
+            HStack(spacing: 5) {
+                Text(symbol)
+                Text(text).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                if plus {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color(red: 0.55, green: 0.80, blue: 0.25))
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(.black.opacity(0.18), in: Capsule())
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(.black.opacity(0.18), in: Capsule())
+        .buttonStyle(.plain)
+        .disabled(!plus)
     }
 
     private func timeString(_ seconds: TimeInterval) -> String {

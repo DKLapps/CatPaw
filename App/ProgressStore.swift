@@ -60,6 +60,34 @@ final class ProgressStore: ObservableObject {
         return true
     }
 
+    // MARK: Shop
+
+    private let prices = ShopPrices.standard
+
+    func boosterPrice(_ kind: BoosterKind) -> Int { prices.boosterCoinCost[kind] ?? 0 }
+    var livesRefillPrice: Int { prices.livesRefillGemCost }
+
+    @discardableResult
+    func buyBooster(_ kind: BoosterKind) -> Bool {
+        let ok = progress.buyBooster(kind, prices: prices)
+        if ok { save() }
+        return ok
+    }
+
+    @discardableResult
+    func refillLives() -> Bool {
+        guard currentLives < maxLives else { return false }
+        let ok = progress.refillLives(prices: prices, maxLives: maxLives, now: Date())
+        if ok { save() }
+        return ok
+    }
+
+    /// Grants gems bought through StoreKit.
+    func grantGems(_ amount: Int) {
+        progress.wallet.earn(gems: amount)
+        save()
+    }
+
     /// Re-reads the saved file (the "Restore Progress" action).
     func restore() {
         if let data = try? Data(contentsOf: fileURL),

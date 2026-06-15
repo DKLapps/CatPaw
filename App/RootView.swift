@@ -10,6 +10,7 @@ struct RootView: View {
     private enum Screen: Equatable {
         case splash
         case map
+        case shop
         case playing(levelIndex: Int)
     }
 
@@ -21,11 +22,17 @@ struct RootView: View {
                 onRestore: { store.restore(); screen = .map }
             )
 
+        case .shop:
+            ShopView(store: store, onClose: { screen = .map })
+
         case .map:
             ZStack {
-                LevelMapView(store: store, availableLevels: Self.availableLevels) { level in
-                    pendingLevel = level
-                }
+                LevelMapView(
+                    store: store,
+                    availableLevels: Self.availableLevels,
+                    onShop: { screen = .shop },
+                    onSelectLevel: { level in pendingLevel = level }
+                )
                 if let level = pendingLevel {
                     LevelStartModal(
                         config: LevelLoader.load(levelName(level)),

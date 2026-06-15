@@ -6,6 +6,7 @@ import SwiftUI
 struct LevelMapView: View {
     @ObservedObject var store: ProgressStore
     var availableLevels: Int
+    var onShop: () -> Void
     var onSelectLevel: (Int) -> Void
 
     private let nodeCount = 8
@@ -22,7 +23,7 @@ struct LevelMapView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                TopBarView(store: store)
+                TopBarView(store: store, onShop: onShop)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 

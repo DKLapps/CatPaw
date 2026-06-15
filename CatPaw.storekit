@@ -1,0 +1,58 @@
+{
+  "identifier" : "B7A1C2D3-1111-2222-3333-444455556666",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "00000000-0000-0000-0000-000000000001",
+      "localizations" : [
+        {
+          "description" : "A handful of gems",
+          "displayName" : "50 Gems",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.catpaw.gems.small",
+      "referenceName" : "Gems Small",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "00000000-0000-0000-0000-000000000002",
+      "localizations" : [
+        {
+          "description" : "A pouch of gems",
+          "displayName" : "150 Gems",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.catpaw.gems.medium",
+      "referenceName" : "Gems Medium",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "00000000-0000-0000-0000-000000000003",
+      "localizations" : [
+        {
+          "description" : "A chest of gems",
+          "displayName" : "500 Gems",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.catpaw.gems.large",
+      "referenceName" : "Gems Large",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

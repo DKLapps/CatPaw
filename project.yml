@@ -15,8 +15,11 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: CatPaw.storekit
     dependencies:
       - package: GameCore
+    scheme:
+      storeKitConfiguration: CatPaw.storekit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.catpaw.app
