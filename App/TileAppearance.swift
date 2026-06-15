@@ -4,6 +4,18 @@ import GameCore
 /// Placeholder visuals for each tile type — a tinted rounded tile with an emoji
 /// glyph. Real cat artwork replaces this in a later stage.
 enum TileAppearance {
+    /// Asset-catalog image name for each tile type (the Figma artwork).
+    static func assetName(for type: TileType) -> String {
+        switch type {
+        case .orangePaw: return "tile_orange_paw"
+        case .brownPaw: return "tile_brown_paw"
+        case .grayPaw: return "tile_gray_paw"
+        case .whitePaw: return "tile_white_paw"
+        case .fishbone: return "tile_fish"
+        case .can: return "tile_can"
+        }
+    }
+
     static func color(for type: TileType) -> SKColor {
         switch type {
         case .orangePaw: return SKColor(red: 0.96, green: 0.55, blue: 0.20, alpha: 1)

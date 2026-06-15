@@ -158,31 +158,61 @@ final class GameScene: SKScene {
 
     // MARK: Tile nodes
 
+    private var textureCache: [String: SKTexture] = [:]
+
+    /// Crisp texture for a vector tile asset, rendered at the on-screen size.
+    private func tileTexture(_ name: String) -> SKTexture? {
+        if let cached = textureCache[name] { return cached }
+        guard let base = UIImage(named: name) else { return nil }
+        let side = tileSize * 0.94
+        let format = UIGraphicsImageRendererFormat.preferred()
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+        let image = renderer.image { _ in
+            base.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        let texture = SKTexture(image: image)
+        textureCache[name] = texture
+        return texture
+    }
+
     private func makeTileNode(for tile: Tile) -> SKNode {
-        let inset = tileSize * 0.08
-        let rect = CGRect(
-            x: -tileSize / 2 + inset, y: -tileSize / 2 + inset,
-            width: tileSize - inset * 2, height: tileSize - inset * 2
-        )
-        let node = SKShapeNode(rect: rect, cornerRadius: tileSize * 0.22)
-        node.fillColor = TileAppearance.color(for: tile.type)
-        node.strokeColor = tile.isSpecial ? .white : .clear
-        node.lineWidth = tile.isSpecial ? tileSize * 0.07 : 0
+        let node = SKNode()
         node.zPosition = 1
 
-        let label = SKLabelNode(text: TileAppearance.glyph(for: tile.type))
-        label.fontSize = tileSize * 0.5
-        label.verticalAlignmentMode = .center
-        label.horizontalAlignmentMode = .center
-        node.addChild(label)
+        if let texture = tileTexture(TileAppearance.assetName(for: tile.type)) {
+            let sprite = SKSpriteNode(texture: texture)
+            sprite.size = CGSize(width: tileSize * 0.94, height: tileSize * 0.94)
+            node.addChild(sprite)
+        } else {
+            // Fallback to a coloured chip if the asset is missing.
+            let inset = tileSize * 0.08
+            let rect = CGRect(x: -tileSize / 2 + inset, y: -tileSize / 2 + inset,
+                              width: tileSize - inset * 2, height: tileSize - inset * 2)
+            let chip = SKShapeNode(rect: rect, cornerRadius: tileSize * 0.22)
+            chip.fillColor = TileAppearance.color(for: tile.type)
+            chip.strokeColor = .clear
+            node.addChild(chip)
+        }
 
-        if let badge = TileAppearance.specialBadge(for: tile.special) {
-            let badgeLabel = SKLabelNode(text: badge)
-            badgeLabel.fontSize = tileSize * 0.3
-            badgeLabel.verticalAlignmentMode = .top
-            badgeLabel.horizontalAlignmentMode = .right
-            badgeLabel.position = CGPoint(x: tileSize * 0.38, y: tileSize * 0.38)
-            node.addChild(badgeLabel)
+        if tile.isSpecial {
+            let ringInset = tileSize * 0.06
+            let ring = SKShapeNode(
+                rect: CGRect(x: -tileSize / 2 + ringInset, y: -tileSize / 2 + ringInset,
+                             width: tileSize - ringInset * 2, height: tileSize - ringInset * 2),
+                cornerRadius: tileSize * 0.24)
+            ring.strokeColor = .white
+            ring.lineWidth = tileSize * 0.06
+            ring.fillColor = .clear
+            node.addChild(ring)
+
+            if let badge = TileAppearance.specialBadge(for: tile.special) {
+                let badgeLabel = SKLabelNode(text: badge)
+                badgeLabel.fontSize = tileSize * 0.3
+                badgeLabel.verticalAlignmentMode = .top
+                badgeLabel.horizontalAlignmentMode = .right
+                badgeLabel.position = CGPoint(x: tileSize * 0.4, y: tileSize * 0.4)
+                node.addChild(badgeLabel)
+            }
         }
         return node
     }
