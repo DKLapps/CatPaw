@@ -1,85 +1,54 @@
 import SwiftUI
 
-/// The home/level-map screen: a winding path of level nodes with the currency
-/// top bar and a decorative bottom nav. Tapping the current node opens the
-/// level start modal. Art is a clean approximation of the target design.
+/// The level-map screen: the painted map background with interactive level nodes
+/// placed along the path, plus the floating currency top bar.
 struct LevelMapView: View {
     @ObservedObject var store: ProgressStore
     var availableLevels: Int
     var onShop: () -> Void
     var onSelectLevel: (Int) -> Void
 
-    private let nodeCount = 8
-    private let spacing: CGFloat = 116
-    private let nodeSize: CGFloat = 66
+    private let nodeSize: CGFloat = 64
+    private let mapAspect: CGFloat = 4527.0 / 2556.0
+
+    /// Node positions as fractions of the map image (x, y-from-top), bottom → top.
+    private let pathPoints: [CGPoint] = [
+        CGPoint(x: 0.46, y: 0.88),
+        CGPoint(x: 0.58, y: 0.78),
+        CGPoint(x: 0.44, y: 0.67),
+        CGPoint(x: 0.47, y: 0.55),
+        CGPoint(x: 0.55, y: 0.44),
+        CGPoint(x: 0.40, y: 0.34),
+    ]
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.30, green: 0.62, blue: 0.40),
-                         Color(red: 0.20, green: 0.48, blue: 0.32)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                TopBarView(store: store, onShop: onShop)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-
-                path
-            }
+        ZStack(alignment: .top) {
+            Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+            mapScroll
+            TopBarView(store: store, onShop: onShop)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
         }
     }
 
-    private var path: some View {
+    private var mapScroll: some View {
         GeometryReader { geo in
-            mapContent(width: geo.size.width)
-        }
-    }
-
-    private func mapContent(width: CGFloat) -> some View {
-        let height = CGFloat(nodeCount) * spacing
-        let points = nodePoints(width: width, height: height)
-        return ScrollView(.vertical, showsIndicators: false) {
-            ZStack(alignment: .topLeading) {
-                trail(points: points)
-                startSign(width: width, height: height)
-                ForEach(0..<nodeCount, id: \.self) { i in
-                    node(index: i, at: points[i])
+            let w = geo.size.width
+            let h = w * mapAspect
+            ScrollView(.vertical, showsIndicators: false) {
+                ZStack(alignment: .topLeading) {
+                    Image("map_bg")
+                        .resizable()
+                        .frame(width: w, height: h)
+                    ForEach(pathPoints.indices, id: \.self) { i in
+                        node(index: i, at: CGPoint(x: pathPoints[i].x * w, y: pathPoints[i].y * h))
+                    }
                 }
+                .frame(width: w, height: h)
             }
-            .frame(width: width, height: height)
+            .defaultScrollAnchor(.bottom)
+            .ignoresSafeArea()
         }
-        .defaultScrollAnchor(.bottom)
-    }
-
-    private func nodePoints(width: CGFloat, height: CGFloat) -> [CGPoint] {
-        (0..<nodeCount).map { i in
-            CGPoint(
-                x: width / 2 + width * 0.26 * CGFloat(sin(Double(i) * 0.95)),
-                y: height - 70 - CGFloat(i) * spacing
-            )
-        }
-    }
-
-    private func trail(points: [CGPoint]) -> some View {
-        Path { p in
-            guard let first = points.first else { return }
-            p.move(to: first)
-            for point in points.dropFirst() { p.addLine(to: point) }
-        }
-        .stroke(Color.white.opacity(0.45),
-                style: StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round))
-    }
-
-    private func startSign(width: CGFloat, height: CGFloat) -> some View {
-        Text("START")
-            .font(Theme.titan(18))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Color(red: 0.55, green: 0.38, blue: 0.22), in: RoundedRectangle(cornerRadius: 10))
-            .position(x: width / 2, y: height - 16)
     }
 
     @ViewBuilder
@@ -98,11 +67,10 @@ struct LevelMapView: View {
                     .resizable().scaledToFit()
                     .frame(width: nodeSize * 1.5)
                     .saturation(unlocked ? 1 : 0.15)
-                    .opacity(unlocked ? 1 : 0.7)
+                    .opacity(unlocked ? 1 : 0.85)
 
                 if completed {
-                    starsRow(store.progress.stars(for: level))
-                        .offset(y: -2)
+                    starsRow(store.progress.stars(for: level)).offset(y: -2)
                 } else if unlocked {
                     Text("\(level)")
                         .font(Theme.titan(24))
@@ -111,14 +79,15 @@ struct LevelMapView: View {
                 } else {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
                 }
 
                 if isCurrent {
                     Image("node_pin")
                         .resizable().scaledToFit()
-                        .frame(height: nodeSize * 0.9)
-                        .offset(y: -nodeSize * 0.85)
+                        .frame(height: nodeSize * 0.95)
+                        .offset(y: -nodeSize * 0.9)
                 }
             }
         }
@@ -132,9 +101,8 @@ struct LevelMapView: View {
             ForEach(0..<3, id: \.self) { i in
                 Image(systemName: i < count ? "star.fill" : "star")
                     .font(.system(size: 11))
-                    .foregroundStyle(i < count ? .yellow : .white.opacity(0.5))
+                    .foregroundStyle(i < count ? .yellow : .white.opacity(0.6))
             }
         }
     }
-
 }
