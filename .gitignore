@@ -1,0 +1,14 @@
+# Xcode / SwiftPM build artifacts
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# XcodeGen output (regenerate from project.yml)
+CatPaw.xcodeproj/
+
+# macOS
+.DS_Store
+
+# Stray nested git repo (not part of the project)
+/CatPaw/
