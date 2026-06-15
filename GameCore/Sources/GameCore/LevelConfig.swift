@@ -100,4 +100,10 @@ public struct LevelConfig: Codable, Equatable, Sendable {
         self.ice = ice
         self.starThresholds = starThresholds
     }
+
+    /// Whether this level is bounded by time rather than moves.
+    public var isTimed: Bool {
+        if case .time = limit { return true }
+        return false
+    }
 }

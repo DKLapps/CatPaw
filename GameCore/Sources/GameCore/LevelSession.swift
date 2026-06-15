@@ -55,6 +55,18 @@ public final class LevelSession {
         timeRemaining = max(0, timeRemaining - delta)
     }
 
+    /// Grants extra moves (moves levels only) — the extra-moves pre-level boost.
+    public func addMoves(_ amount: Int) {
+        guard case .moves = config.limit else { return }
+        movesRemaining += amount
+    }
+
+    /// Grants extra seconds (timed levels only) — the extra-time pre-level boost.
+    public func addTime(_ seconds: TimeInterval) {
+        guard case .time = config.limit else { return }
+        timeRemaining += seconds
+    }
+
     /// Whether every goal is satisfied.
     public var goalsMet: Bool {
         config.goals.allSatisfy { goal in

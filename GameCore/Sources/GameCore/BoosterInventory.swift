@@ -1,9 +1,21 @@
-/// The in-game boosters a player can use during a level.
+/// The boosters a player can own — used in-game or chosen before a level.
 public enum BoosterKind: String, Codable, CaseIterable, Sendable {
-    /// Removes a single tapped tile (triggering it if special).
+    /// In-game: removes a single tapped tile (triggering it if special).
     case hammer
-    /// Rearranges the board into a new match-free layout.
+    /// In-game: rearranges the board into a new match-free layout.
     case shuffle
+    /// Pre-level: grants extra moves (or seconds on a timed level).
+    case extraMoves
+    /// Pre-level: starts the board with a bomb piece.
+    case bombStart
+
+    /// Whether this booster is chosen before the level rather than used during it.
+    public var isPreLevel: Bool {
+        switch self {
+        case .extraMoves, .bombStart: return true
+        case .hammer, .shuffle: return false
+        }
+    }
 }
 
 /// How many of each booster the player owns.
@@ -31,6 +43,6 @@ public struct BoosterInventory: Codable, Equatable, Sendable {
 
     /// The boosters a new player starts with.
     public static var starter: BoosterInventory {
-        BoosterInventory(counts: [.hammer: 3, .shuffle: 3])
+        BoosterInventory(counts: [.hammer: 3, .shuffle: 3, .extraMoves: 2, .bombStart: 2])
     }
 }

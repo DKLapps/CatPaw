@@ -27,13 +27,14 @@ struct GameView: View {
     @State private var ui = GameUIModel()
 
     init(config: LevelConfig, levelIndex: Int, store: ProgressStore,
+         boosts: [BoosterKind] = [],
          onResult: @escaping (LevelFinish) -> Void, onClose: @escaping () -> Void) {
         self.config = config
         self.levelIndex = levelIndex
         self.store = store
         self.onResult = onResult
         self.onClose = onClose
-        _scene = State(initialValue: GameScene(config: config))
+        _scene = State(initialValue: GameScene(config: config, boosts: boosts))
     }
 
     var body: some View {

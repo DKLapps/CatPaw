@@ -44,9 +44,12 @@ final class GameScene: SKScene {
     private let clearDuration = 0.18
     private let dropDuration = 0.22
 
-    init(config: LevelConfig) {
+    private let appliedBoosts: [BoosterKind]
+
+    init(config: LevelConfig, boosts: [BoosterKind] = []) {
         self.config = config
         self.session = LevelSession(config: config)
+        self.appliedBoosts = boosts
         super.init(size: .zero)
     }
 
@@ -62,9 +65,33 @@ final class GameScene: SKScene {
         guard engine == nil else { return }
         setupEngine()
         layoutMetrics()
+        applyBoosts()
         placeBoard(engine.board)
         buildIce()
         pushHUD()
+    }
+
+    /// Applies the pre-level boosts chosen in the start modal.
+    private func applyBoosts() {
+        for boost in appliedBoosts {
+            switch boost {
+            case .extraMoves:
+                session.addMoves(5)   // no-op on timed levels
+                session.addTime(15)   // no-op on moves levels
+            case .bombStart:
+                placeStartingBomb()
+            case .hammer, .shuffle:
+                break // in-game boosters, not applied here
+            }
+        }
+    }
+
+    private func placeStartingBomb() {
+        let cells = (0..<config.rows).flatMap { row in
+            (0..<config.cols).map { Position(row: row, col: $0) }
+        }.filter { engine.board.tile(at: $0)?.isSpecial == false }
+        guard let position = cells.randomElement() else { return }
+        engine.placeSpecial(.bomb, at: position)
     }
 
     private func setupEngine() {

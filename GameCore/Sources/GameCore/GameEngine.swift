@@ -157,6 +157,11 @@ public final class GameEngine<P: TileProvider> {
         board = BoardShuffler.shuffled(board, using: &rng)
     }
 
+    /// Places a special piece on the board (e.g. a pre-level boost's starting bomb).
+    public func placeSpecial(_ kind: SpecialKind, at position: Position) {
+        board = board.placingSpecial(kind, at: position)
+    }
+
     /// Chooses where a match's special piece is placed: the player's swap cell
     /// when it's part of the match, otherwise a deterministic cell.
     private func creationPosition(for match: Match, preferring preferred: [Position]) -> Position {

@@ -6,6 +6,7 @@ struct RootView: View {
     @StateObject private var store = ProgressStore()
     @State private var screen: Screen = .splash
     @State private var pendingLevel: Int?
+    @State private var pendingBoosts: [BoosterKind] = []
 
     private enum Screen: Equatable {
         case splash
@@ -38,7 +39,10 @@ struct RootView: View {
                         config: LevelLoader.load(levelName(level)),
                         levelIndex: level,
                         canPlay: store.canPlay,
-                        onPlay: {
+                        store: store,
+                        onPlay: { boosts in
+                            for boost in boosts { store.useBooster(boost) }
+                            pendingBoosts = boosts
                             pendingLevel = nil
                             screen = .playing(levelIndex: level)
                         },
@@ -54,6 +58,7 @@ struct RootView: View {
                 config: LevelLoader.load(levelName(levelIndex)),
                 levelIndex: levelIndex,
                 store: store,
+                boosts: pendingBoosts,
                 onResult: { result in
                     if result.didWin {
                         store.recordWin(level: levelIndex, stars: result.stars)

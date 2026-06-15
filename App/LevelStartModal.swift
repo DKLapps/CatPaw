@@ -1,14 +1,20 @@
 import SwiftUI
 import GameCore
 
-/// The pre-level card: the level number, its goal(s), three (locked) boost
-/// slots, and PLAY. Boosts are placeholders until the booster system lands.
+/// The pre-level card: the level number, its goal(s), selectable pre-level
+/// boosts, and PLAY. Selected boosts are returned to the caller, which consumes
+/// them and applies them to the level.
 struct LevelStartModal: View {
     let config: LevelConfig
     let levelIndex: Int
     var canPlay: Bool
-    var onPlay: () -> Void
+    @ObservedObject var store: ProgressStore
+    var onPlay: ([BoosterKind]) -> Void
     var onClose: () -> Void
+
+    @State private var selected: Set<BoosterKind> = []
+
+    private let preLevelBoosts: [BoosterKind] = [.extraMoves, .bombStart]
 
     var body: some View {
         ZStack {
@@ -44,19 +50,14 @@ struct LevelStartModal: View {
                     .foregroundStyle(.white)
 
                 HStack(spacing: 14) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(Color(red: 0.96, green: 0.82, blue: 0.45))
-                                .frame(width: 64, height: 64)
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 22))
-                                .foregroundStyle(.brown.opacity(0.7))
-                        }
+                    ForEach(preLevelBoosts, id: \.self) { boost in
+                        boostSlot(boost)
                     }
                 }
 
-                Button(action: onPlay) {
+                Button {
+                    onPlay(Array(selected))
+                } label: {
                     Text(canPlay ? "PLAY" : "NO LIVES")
                         .font(.system(size: 22, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
@@ -80,6 +81,49 @@ struct LevelStartModal: View {
                 .offset(x: 6, y: -6)
             }
             .padding(.horizontal, 28)
+        }
+    }
+
+    private func boostSlot(_ boost: BoosterKind) -> some View {
+        let owned = store.boosterCount(boost)
+        let isSelected = selected.contains(boost)
+        return Button {
+            guard owned > 0 else { return }
+            if isSelected { selected.remove(boost) } else { selected.insert(boost) }
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color(red: 0.96, green: 0.82, blue: 0.45).opacity(owned > 0 ? 1 : 0.4))
+                    .frame(width: 64, height: 64)
+                    .overlay(Text(symbol(boost)).font(.system(size: 28)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color(red: 0.40, green: 0.85, blue: 0.30), lineWidth: isSelected ? 4 : 0)
+                    )
+                if owned > 0 {
+                    Text("\(owned)")
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(4)
+                        .background(Color(red: 0.90, green: 0.20, blue: 0.40), in: Circle())
+                        .offset(x: 6, y: -6)
+                } else {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.brown.opacity(0.7))
+                        .offset(x: 4, y: -4)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(owned == 0)
+    }
+
+    private func symbol(_ boost: BoosterKind) -> String {
+        switch boost {
+        case .extraMoves: return config.isTimed ? "⏱" : "👟"
+        case .bombStart: return "💣"
+        default: return "❔"
         }
     }
 
