@@ -2,6 +2,14 @@ import SwiftUI
 import SpriteKit
 import GameCore
 
+/// Live HUD + result state, kept in its own object so that frequent HUD updates
+/// re-render only the header/overlay — never the `SpriteView`. Re-presenting the
+/// scene would reset the board and look like the whole grid refreshing.
+final class GameUIModel: ObservableObject {
+    @Published var hud = LevelHUDState()
+    @Published var finish: LevelFinish?
+}
+
 /// Plays one level: the SpriteKit board plus the goal/moves HUD and the
 /// win/lose modal. Result and exit are reported to the router.
 struct GameView: View {
@@ -11,8 +19,9 @@ struct GameView: View {
     var onClose: () -> Void
 
     @State private var scene: GameScene
-    @State private var hud = LevelHUDState()
-    @State private var finish: LevelFinish?
+    // Plain @State (not @StateObject): this view stores the model but does NOT
+    // subscribe to it, so HUD changes don't re-render the SpriteView.
+    @State private var ui = GameUIModel()
 
     init(config: LevelConfig, levelIndex: Int,
          onResult: @escaping (LevelFinish) -> Void, onClose: @escaping () -> Void) {
@@ -36,12 +45,9 @@ struct GameView: View {
                 SpriteView(scene: scene, options: [.allowsTransparency])
                     .ignoresSafeArea()
 
-                VStack { header; Spacer() }
+                GameHeader(ui: ui, onClose: onClose)
 
-                if let finish {
-                    ResultModal(finish: finish, onReplay: replay, onHome: onClose)
-                        .transition(.scale.combined(with: .opacity))
-                }
+                ResultOverlay(ui: ui, onReplay: replay, onHome: onClose)
             }
             .onAppear {
                 scene.size = geo.size
@@ -49,53 +55,12 @@ struct GameView: View {
                 wire(scene)
             }
         }
-        .animation(.snappy, value: finish?.id)
-    }
-
-    private var header: some View {
-        HStack(alignment: .top) {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(.white.opacity(0.18), in: Circle())
-            }
-            Spacer()
-            HStack(spacing: 8) {
-                ForEach(hud.goals) { goal in
-                    HStack(spacing: 4) {
-                        Text(goal.symbol)
-                        Text(goal.isDone ? "✓" : "\(goal.current)/\(goal.target)")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(goal.isDone ? .green : .white)
-                    }
-                    .padding(.horizontal, 8).padding(.vertical, 6)
-                    .background(.white.opacity(0.15), in: Capsule())
-                }
-            }
-            Spacer()
-            badge(symbol: "👟", value: "\(hud.movesRemaining)")
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-    }
-
-    private func badge(symbol: String, value: String) -> some View {
-        HStack(spacing: 5) {
-            Text(symbol)
-            Text(value)
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .monospacedDigit().foregroundStyle(.white)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(.white.opacity(0.18), in: Capsule())
     }
 
     private func wire(_ scene: GameScene) {
-        scene.onHUD = { hud = $0 }
-        scene.onFinish = { result in
-            finish = result
+        scene.onHUD = { [ui] state in ui.hud = state }
+        scene.onFinish = { [ui] result in
+            ui.finish = result
             onResult(result)
         }
     }
@@ -105,8 +70,70 @@ struct GameView: View {
         fresh.size = scene.size
         fresh.scaleMode = .resizeFill
         wire(fresh)
-        finish = nil
+        ui.finish = nil
         scene = fresh
+    }
+}
+
+/// The top goal/moves HUD — re-renders on HUD changes only.
+private struct GameHeader: View {
+    @ObservedObject var ui: GameUIModel
+    var onClose: () -> Void
+
+    var body: some View {
+        VStack {
+            HStack(alignment: .top) {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(10)
+                        .background(.white.opacity(0.18), in: Circle())
+                }
+                Spacer()
+                HStack(spacing: 8) {
+                    ForEach(ui.hud.goals) { goal in
+                        HStack(spacing: 4) {
+                            Text(goal.symbol)
+                            Text(goal.isDone ? "✓" : "\(goal.current)/\(goal.target)")
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .foregroundStyle(goal.isDone ? .green : .white)
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 6)
+                        .background(.white.opacity(0.15), in: Capsule())
+                    }
+                }
+                Spacer()
+                HStack(spacing: 5) {
+                    Text("👟")
+                    Text("\(ui.hud.movesRemaining)")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .monospacedDigit().foregroundStyle(.white)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(.white.opacity(0.18), in: Capsule())
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            Spacer()
+        }
+    }
+}
+
+/// The win/lose modal layer — re-renders on result changes only.
+private struct ResultOverlay: View {
+    @ObservedObject var ui: GameUIModel
+    var onReplay: () -> Void
+    var onHome: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let finish = ui.finish {
+                ResultModal(finish: finish, onReplay: onReplay, onHome: onHome)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: ui.finish?.id)
     }
 }
 

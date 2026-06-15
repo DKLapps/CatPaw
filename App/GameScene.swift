@@ -48,6 +48,8 @@ final class GameScene: SKScene {
     override func didMove(to view: SKView) {
         backgroundColor = SKColor(red: 0.36, green: 0.20, blue: 0.55, alpha: 1)
         scaleMode = .resizeFill
+        // Set up the board only once; a re-presentation must not reset it.
+        guard engine == nil else { return }
         setupEngine()
         layoutMetrics()
         placeBoard(engine.board)
