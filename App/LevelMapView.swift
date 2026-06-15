@@ -13,12 +13,12 @@ struct LevelMapView: View {
 
     /// Node positions as fractions of the map image (x, y-from-top), bottom → top.
     private let pathPoints: [CGPoint] = [
-        CGPoint(x: 0.46, y: 0.88),
-        CGPoint(x: 0.58, y: 0.78),
-        CGPoint(x: 0.44, y: 0.67),
-        CGPoint(x: 0.47, y: 0.55),
-        CGPoint(x: 0.55, y: 0.44),
-        CGPoint(x: 0.40, y: 0.34),
+        CGPoint(x: 0.577, y: 0.88),
+        CGPoint(x: 0.604, y: 0.78),
+        CGPoint(x: 0.407, y: 0.67),
+        CGPoint(x: 0.517, y: 0.55),
+        CGPoint(x: 0.470, y: 0.44),
+        CGPoint(x: 0.304, y: 0.34),
     ]
 
     var body: some View {
@@ -31,20 +31,27 @@ struct LevelMapView: View {
         }
     }
 
+    /// How much wider than the screen the map is drawn — it's a vertical strip,
+    /// so it overflows the viewport and scrolls. Larger = more zoomed in.
+    private let zoom: CGFloat = 2.1
+
     private var mapScroll: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let h = w * mapAspect
+            let screenW = geo.size.width
+            let mapW = screenW * zoom
+            let mapH = mapW * mapAspect
             ScrollView(.vertical, showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     Image("map_bg")
                         .resizable()
-                        .frame(width: w, height: h)
+                        .frame(width: mapW, height: mapH)
                     ForEach(pathPoints.indices, id: \.self) { i in
-                        node(index: i, at: CGPoint(x: pathPoints[i].x * w, y: pathPoints[i].y * h))
+                        node(index: i, at: CGPoint(x: pathPoints[i].x * mapW, y: pathPoints[i].y * mapH))
                     }
                 }
-                .frame(width: w, height: h)
+                .frame(width: mapW, height: mapH)
+                // Centre the wider-than-screen strip so the path is in view.
+                .offset(x: (screenW - mapW) / 2)
             }
             .defaultScrollAnchor(.bottom)
             .ignoresSafeArea()
