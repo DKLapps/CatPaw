@@ -297,6 +297,7 @@ final class GameScene: SKScene {
             guard movement < tileSize * 0.5 else { return }
             let steps = engine.removeTile(at: start)
             guard !steps.isEmpty else { return }
+            AudioManager.shared.play(.boost)
             onBoosterUsed?(.hammer)
             isAnimating = true
             play(steps: steps, index: 0)
@@ -327,6 +328,7 @@ final class GameScene: SKScene {
     func requestShuffle() {
         guard !isAnimating, !isFinished else { return }
         isAnimating = true
+        AudioManager.shared.play(.boost)
         var rng = SystemRandomNumberGenerator()
         engine.shuffle(using: &rng)
         onBoosterUsed?(.shuffle)
@@ -348,6 +350,7 @@ final class GameScene: SKScene {
 
             switch self.engine.attemptSwap(from, to) {
             case .invalid:
+                AudioManager.shared.play(.invalid)
                 // No match: swap the tiles back.
                 fromNode.run(.move(to: self.point(for: from), duration: self.swapDuration))
                 toNode.run(.move(to: self.point(for: to), duration: self.swapDuration)) { [weak self] in
@@ -356,6 +359,7 @@ final class GameScene: SKScene {
                     self.isAnimating = false
                 }
             case let .resolved(steps):
+                AudioManager.shared.play(.match)
                 self.session.consumeMove()
                 self.play(steps: steps, index: 0)
             }
@@ -498,6 +502,7 @@ final class GameScene: SKScene {
         guard !isFinished, session.status != .playing else { return }
         isFinished = true
         let didWin = session.status == .won
+        AudioManager.shared.play(didWin ? .win : .lose)
         onFinish?(LevelFinish(didWin: didWin, stars: didWin ? max(1, session.stars) : 0, score: session.score))
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct CatPawApp: App {
     init() {
         FontRegistrar.registerAll()
+        AudioManager.shared.startMusic()
     }
 
     var body: some Scene {

@@ -19,8 +19,8 @@ struct RootView: View {
         switch screen {
         case .splash:
             SplashView(
-                onPlay: { screen = .map },
-                onRestore: { store.restore(); screen = .map }
+                onPlay: { AudioManager.shared.play(.button); screen = .map },
+                onRestore: { AudioManager.shared.play(.button); store.restore(); screen = .map }
             )
 
         case .shop:
@@ -31,8 +31,8 @@ struct RootView: View {
                 LevelMapView(
                     store: store,
                     availableLevels: Self.availableLevels,
-                    onShop: { screen = .shop },
-                    onSelectLevel: { level in pendingLevel = level }
+                    onShop: { AudioManager.shared.play(.button); screen = .shop },
+                    onSelectLevel: { level in AudioManager.shared.play(.button); pendingLevel = level }
                 )
                 if let level = pendingLevel {
                     LevelStartModal(
@@ -41,6 +41,7 @@ struct RootView: View {
                         canPlay: store.canPlay,
                         store: store,
                         onPlay: { boosts in
+                            AudioManager.shared.play(.button)
                             for boost in boosts { store.useBooster(boost) }
                             pendingBoosts = boosts
                             pendingLevel = nil
