@@ -23,17 +23,17 @@ struct RootView: View {
 
         case .map:
             ZStack {
-                LevelMapView(store: store) { level in
+                LevelMapView(store: store, availableLevels: Self.availableLevels) { level in
                     pendingLevel = level
                 }
                 if let level = pendingLevel {
                     LevelStartModal(
-                        config: LevelLoader.load(levelName(playable(level))),
+                        config: LevelLoader.load(levelName(level)),
                         levelIndex: level,
                         canPlay: store.canPlay,
                         onPlay: {
                             pendingLevel = nil
-                            screen = .playing(levelIndex: playable(level))
+                            screen = .playing(levelIndex: level)
                         },
                         onClose: { pendingLevel = nil }
                     )
@@ -59,8 +59,8 @@ struct RootView: View {
         }
     }
 
-    /// Only level 1 ships today; clamp until more levels are authored.
-    private func playable(_ index: Int) -> Int { min(index, 1) }
+    /// Number of authored levels (level_001…level_00N).
+    static let availableLevels = 3
 
     private func levelName(_ index: Int) -> String {
         String(format: "level_%03d", index)

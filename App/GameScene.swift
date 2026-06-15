@@ -27,6 +27,9 @@ final class GameScene: SKScene {
     private var swipeStart: Position?
     private var swipeStartPoint: CGPoint?
 
+    private var lastUpdateTime: TimeInterval = 0
+    private var lastShownSecond: Int = -1
+
     var onHUD: ((LevelHUDState) -> Void)?
     var onFinish: ((LevelFinish) -> Void)?
 
@@ -73,6 +76,22 @@ final class GameScene: SKScene {
         layoutMetrics()
         placeBoard(engine.board)
         buildIce()
+    }
+
+    /// Drives the countdown for timed levels (no-op for moves levels).
+    override func update(_ currentTime: TimeInterval) {
+        guard case .time = config.limit, !isFinished else { return }
+        if lastUpdateTime == 0 { lastUpdateTime = currentTime; return }
+        let delta = currentTime - lastUpdateTime
+        lastUpdateTime = currentTime
+
+        session.tick(delta)
+        let second = Int(session.timeRemaining.rounded(.up))
+        if second != lastShownSecond {
+            lastShownSecond = second
+            pushHUD()
+        }
+        if session.status != .playing { checkFinish() }
     }
 
     private func layoutMetrics() {
@@ -362,7 +381,15 @@ final class GameScene: SKScene {
                 goals.append(GoalChip(symbol: "🧊", current: total - session.iceRemaining.count, target: total))
             }
         }
-        onHUD?(LevelHUDState(movesRemaining: session.movesRemaining, goals: goals, score: session.score))
+        let isTimed: Bool
+        if case .time = config.limit { isTimed = true } else { isTimed = false }
+        onHUD?(LevelHUDState(
+            movesRemaining: session.movesRemaining,
+            timeRemaining: session.timeRemaining,
+            isTimed: isTimed,
+            goals: goals,
+            score: session.score
+        ))
     }
 
     private func checkFinish() {

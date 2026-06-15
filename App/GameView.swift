@@ -105,8 +105,8 @@ private struct GameHeader: View {
                 }
                 Spacer()
                 HStack(spacing: 5) {
-                    Text("👟")
-                    Text("\(ui.hud.movesRemaining)")
+                    Text(ui.hud.isTimed ? "⏱" : "👟")
+                    Text(ui.hud.isTimed ? timeString(ui.hud.timeRemaining) : "\(ui.hud.movesRemaining)")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
                         .monospacedDigit().foregroundStyle(.white)
                 }
@@ -117,6 +117,11 @@ private struct GameHeader: View {
             .padding(.top, 8)
             Spacer()
         }
+    }
+
+    private func timeString(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds.rounded(.up)))
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 

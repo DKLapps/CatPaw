@@ -5,6 +5,7 @@ import SwiftUI
 /// level start modal. Art is a clean approximation of the target design.
 struct LevelMapView: View {
     @ObservedObject var store: ProgressStore
+    var availableLevels: Int
     var onSelectLevel: (Int) -> Void
 
     private let nodeCount = 8
@@ -85,9 +86,10 @@ struct LevelMapView: View {
     @ViewBuilder
     private func node(index i: Int, at point: CGPoint) -> some View {
         let level = i + 1
-        let unlocked = level <= store.progress.highestUnlocked
+        let authored = level <= availableLevels
+        let unlocked = authored && level <= store.progress.highestUnlocked
         let completed = level < store.progress.highestUnlocked
-        let isCurrent = level == store.progress.highestUnlocked
+        let isCurrent = unlocked && level == store.progress.highestUnlocked
 
         Button {
             if unlocked { onSelectLevel(level) }

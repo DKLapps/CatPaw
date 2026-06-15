@@ -13,6 +13,9 @@ struct GoalChip: Identifiable {
 /// Snapshot of the live level state the SpriteKit scene pushes to SwiftUI.
 struct LevelHUDState {
     var movesRemaining: Int = 0
+    var timeRemaining: TimeInterval = 0
+    /// True for timed levels — the HUD shows a countdown instead of moves.
+    var isTimed: Bool = false
     var goals: [GoalChip] = []
     var score: Int = 0
 }
