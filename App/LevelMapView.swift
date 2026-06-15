@@ -94,33 +94,31 @@ struct LevelMapView: View {
             if unlocked { onSelectLevel(level) }
         } label: {
             ZStack {
-                Circle()
-                    .fill(unlocked
-                          ? Color(red: 0.40, green: 0.70, blue: 0.95)
-                          : Color.white.opacity(0.25))
-                    .frame(width: nodeSize, height: nodeSize)
-                    .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 4))
-                    .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
+                Image("node_platform")
+                    .resizable().scaledToFit()
+                    .frame(width: nodeSize * 1.5)
+                    .saturation(unlocked ? 1 : 0.15)
+                    .opacity(unlocked ? 1 : 0.7)
 
                 if completed {
                     starsRow(store.progress.stars(for: level))
+                        .offset(y: -2)
                 } else if unlocked {
                     Text("\(level)")
-                        .font(Theme.titan(22))
+                        .font(Theme.titan(24))
                         .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
                 } else {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.85))
                 }
 
                 if isCurrent {
-                    Image(systemName: "pawprint.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(Color(red: 0.45, green: 0.28, blue: 0.66))
-                        .padding(7)
-                        .background(.white, in: Circle())
-                        .offset(y: -nodeSize * 0.78)
+                    Image("node_pin")
+                        .resizable().scaledToFit()
+                        .frame(height: nodeSize * 0.9)
+                        .offset(y: -nodeSize * 0.85)
                 }
             }
         }

@@ -9,9 +9,9 @@ struct TopBarView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             HStack(spacing: 10) {
-                chip(symbol: "🐾", text: "\(store.progress.wallet.coins)", plus: true)
+                chip(icon: "icon_coin", text: "\(store.progress.wallet.coins)", plus: true)
                 livesChip
-                chip(symbol: "💎", text: "\(store.progress.wallet.gems)", plus: true)
+                chip(icon: "icon_gem", text: "\(store.progress.wallet.gems)", plus: true)
                 Spacer()
             }
         }
@@ -21,29 +21,29 @@ struct TopBarView: View {
         let lives = store.currentLives
         let full = lives >= store.maxLives
         return HStack(spacing: 5) {
-            Text("❤️")
+            Image("icon_heart").resizable().scaledToFit().frame(width: 26, height: 26)
             Text("\(lives)")
-                .font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                .font(Theme.titan(15)).foregroundStyle(.white)
             Text(full ? "Full" : timeString(store.timeUntilNextLife))
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.85)).monospacedDigit()
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
+        .padding(.horizontal, 10).padding(.vertical, 6)
         .background(.black.opacity(0.18), in: Capsule())
     }
 
-    private func chip(symbol: String, text: String, plus: Bool = false) -> some View {
+    private func chip(icon: String, text: String, plus: Bool = false) -> some View {
         Button(action: plus ? onShop : {}) {
             HStack(spacing: 5) {
-                Text(symbol)
-                Text(text).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                Image(icon).resizable().scaledToFit().frame(width: 26, height: 26)
+                Text(text).font(Theme.titan(15)).foregroundStyle(.white)
                 if plus {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 16))
-                        .foregroundStyle(Color(red: 0.55, green: 0.80, blue: 0.25))
+                        .foregroundStyle(Theme.playTop)
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
+            .padding(.horizontal, 10).padding(.vertical, 6)
             .background(.black.opacity(0.18), in: Capsule())
         }
         .buttonStyle(.plain)
