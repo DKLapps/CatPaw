@@ -40,7 +40,7 @@ struct ShopView: View {
     private var header: some View {
         HStack {
             Text("Shop")
-                .font(.system(size: 26, weight: .heavy, design: .rounded))
+                .font(Theme.titan(26))
                 .foregroundStyle(.white)
             Spacer()
             balance(symbol: "🐾", value: store.progress.wallet.coins)
@@ -120,7 +120,7 @@ struct ShopView: View {
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .font(Theme.titan(18))
                 .foregroundStyle(.white)
             content()
         }

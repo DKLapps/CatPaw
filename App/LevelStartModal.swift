@@ -23,13 +23,13 @@ struct LevelStartModal: View {
 
             VStack(spacing: 18) {
                 Text("LEVEL \(levelIndex)")
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(Theme.titan(30))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 28).padding(.vertical, 8)
-                    .background(Color(red: 0.90, green: 0.20, blue: 0.40), in: Capsule())
+                    .background(Theme.ribbonPink, in: Capsule())
 
                 Text("Your Goal")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(Theme.titan(18))
                     .foregroundStyle(.white)
 
                 HStack(spacing: 12) {
@@ -46,7 +46,7 @@ struct LevelStartModal: View {
                 }
 
                 Text("Select boosts:")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(Theme.titan(16))
                     .foregroundStyle(.white)
 
                 HStack(spacing: 14) {
@@ -59,11 +59,11 @@ struct LevelStartModal: View {
                     onPlay(Array(selected))
                 } label: {
                     Text(canPlay ? "PLAY" : "NO LIVES")
-                        .font(.system(size: 22, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(Theme.titan(22))
+                        .foregroundStyle(Theme.offWhite)
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(
-                            Color(red: 0.55, green: 0.80, blue: 0.25).opacity(canPlay ? 1 : 0.5),
+                            Theme.playGradient.opacity(canPlay ? 1 : 0.5),
                             in: Capsule()
                         )
                 }
@@ -71,7 +71,8 @@ struct LevelStartModal: View {
             }
             .padding(26)
             .frame(maxWidth: 340)
-            .background(Color(red: 0.45, green: 0.28, blue: 0.66), in: RoundedRectangle(cornerRadius: 28))
+            .background(Theme.purple, in: RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.purpleBorder, lineWidth: 6))
             .overlay(alignment: .topTrailing) {
                 Button(action: onClose) {
                     Image(systemName: "xmark.circle.fill")

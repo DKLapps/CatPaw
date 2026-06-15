@@ -75,7 +75,7 @@ struct LevelMapView: View {
 
     private func startSign(width: CGFloat, height: CGFloat) -> some View {
         Text("START")
-            .font(.system(size: 18, weight: .heavy, design: .rounded))
+            .font(Theme.titan(18))
             .foregroundStyle(.white)
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(Color(red: 0.55, green: 0.38, blue: 0.22), in: RoundedRectangle(cornerRadius: 10))
@@ -106,7 +106,7 @@ struct LevelMapView: View {
                     starsRow(store.progress.stars(for: level))
                 } else if unlocked {
                     Text("\(level)")
-                        .font(.system(size: 24, weight: .heavy, design: .rounded))
+                        .font(Theme.titan(22))
                         .foregroundStyle(.white)
                 } else {
                     Image(systemName: "lock.fill")

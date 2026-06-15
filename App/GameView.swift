@@ -219,7 +219,7 @@ private struct ResultModal: View {
             Color.black.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 16) {
                 Text(finish.didWin ? "WELL DONE!" : "TRY AGAIN")
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .font(Theme.titan(28))
                     .foregroundStyle(.white)
 
                 if finish.didWin {
@@ -235,7 +235,7 @@ private struct ResultModal: View {
                 VStack(spacing: 4) {
                     Text("Your score").font(.system(size: 15, design: .rounded)).foregroundStyle(.white.opacity(0.8))
                     Text("\(finish.score)")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(Theme.titan(30))
                         .foregroundStyle(.yellow)
                 }
 
@@ -253,7 +253,8 @@ private struct ResultModal: View {
             }
             .padding(26)
             .frame(maxWidth: 320)
-            .background(Color(red: 0.45, green: 0.28, blue: 0.66), in: RoundedRectangle(cornerRadius: 28))
+            .background(Theme.purple, in: RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.purpleBorder, lineWidth: 6))
             .padding(.horizontal, 32)
         }
     }
@@ -261,17 +262,17 @@ private struct ResultModal: View {
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 19, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+                .font(Theme.titan(19))
+                .foregroundStyle(Theme.offWhite)
                 .frame(maxWidth: .infinity).padding(.vertical, 13)
-                .background(Color(red: 0.55, green: 0.80, blue: 0.25), in: Capsule())
+                .background(Theme.playGradient, in: Capsule())
         }
     }
 
     private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(Theme.titan(15))
                 .foregroundStyle(.white.opacity(0.9))
                 .padding(.horizontal, 18).padding(.vertical, 9)
                 .overlay(Capsule().stroke(.white.opacity(0.4), lineWidth: 1.5))
