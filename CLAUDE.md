@@ -1,0 +1,101 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+CatPaw is a native iOS match-3 game ("CAT PAW's") — SwiftUI + SpriteKit, no third-party game engine.
+
+## Commands
+
+```sh
+# Logic tests (GameCore is a standalone SwiftPM package — the fast inner loop)
+cd GameCore && swift test
+cd GameCore && swift test --filter MatchFinder          # one suite
+cd GameCore && swift test --filter "detects a vertical run of three"   # one test
+
+# Regenerate the Xcode project after adding/removing files or resources.
+# The .xcodeproj is generated from project.yml and is NOT committed.
+# XcodeGen is installed portably (no Homebrew on this machine):
+/Users/dauletk/.local/tools/xcodegen/bin/xcodegen generate
+
+# Build the app for the simulator
+xcodebuild -project CatPaw.xcodeproj -scheme CatPaw -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' -configuration Debug build
+```
+
+To visually verify a specific screen on the simulator, temporarily change the initial
+value of `RootView.screen` (`.splash` / `.map` / `.shop` / `.playing(levelIndex:)`), then
+**uninstall + install** before launching — `simctl launch` alone re-foregrounds a stale
+instance and shows the old screen. Always revert `RootView.screen` to `.splash` afterward.
+
+## Architecture
+
+Two layers with a hard boundary — internalize this before changing gameplay:
+
+- **`GameCore/`** — a pure-Swift SwiftPM package with **zero** SpriteKit/UIKit imports. All
+  game rules live here and are exhaustively unit-tested (TDD). It is **deterministic**: the
+  engine is synchronous and never reads wall-clock time or system randomness directly.
+- **`App/`** — the iOS app. SwiftUI for menus/HUD/modals; a single SpriteKit `GameScene`
+  renders the board. The app is a *view* of GameCore — it must not contain game rules.
+
+### The engine-returns-steps pattern (most important)
+
+`GameEngine.attemptSwap` / `removeTile` mutate the board and **return an ordered list of
+`ResolutionStep`s** (each: cleared cells, cleared-by-type counts, score gained, the
+`boardAfter`). `GameScene` does not compute gameplay — it *plays back* those steps as
+animations. When adding mechanics, put the logic in GameCore returning richer steps, and
+animate in the scene.
+
+`GameScene` animates a step by **reconciling** node positions against `boardAfter` per
+column (matched tiles fade, survivors slide to new rows, only genuinely new tiles drop in).
+Never rebuild the whole board mid-cascade — that reads as "the grid was replaced".
+
+### Determinism via injection (why tests are reliable)
+
+Randomness and time are always injected, never ambient:
+- Tile spawning goes through `TileProvider`; production uses `RandomTileProvider`, tests use
+  a fixed sequence or `SeededGenerator`. The engine is generic over its provider.
+- Lives regen, level timers, etc. take an explicit `now: Date` (see `LivesManager`,
+  `LevelSession`). The app passes `Date()`; tests pass fixed dates.
+- There is a cascade-depth safety cap in `GameEngine` so a degenerate board/provider can't
+  loop forever and freeze the UI.
+
+### Level / meta model
+
+- A level is data: `LevelConfig` (Codable JSON in `App/Levels/level_00N.json`) — board size,
+  allowed tile types, a `.moves`/`.time` limit, goals (collect type / clear ice), ice cells,
+  star thresholds. `LevelSession` tracks one play-through (goal progress, limit, win/lose,
+  stars). `PlayerProgress` is the Codable save (wallet, lives, per-level stars, unlocks,
+  boosters); `ProgressStore` (app) persists it to `Documents/progress.json` and owns the clock.
+- `RootView` is the navigation switch (splash → map → start modal → board; shop overlay).
+
+### SwiftUI ⇄ SpriteKit isolation gotcha
+
+HUD updates fire every cascade step. In `GameView`, HUD/result state lives in a plain
+`@State` `GameUIModel` observed **only by subviews** (`GameHeader`, `ResultOverlay`), so the
+`SpriteView` is never re-evaluated and the scene is never re-presented (re-presentation would
+reset the board). Keep that isolation when touching `GameView`.
+
+## Conventions
+
+- **GameCore is TDD-first.** Write the failing test, then the code. Anything in GameCore must
+  have tests (Swift Testing, `@Test`/`#expect`). The app layer (SpriteKit/SwiftUI rendering)
+  is verified by building + simulator screenshots, not unit tests.
+- After adding any file or resource under `App/` or `GameCore/`, **regenerate the project**
+  before building (XcodeGen). Adding a folder to `App/` auto-bundles it (e.g. `App/Audio/*.mp3`,
+  `App/Fonts/*.ttf`, `App/Levels/*.json`).
+- Colors/fonts come from `App/Theme.swift` (exact Figma values; Titan One font registered at
+  runtime in `CatPawApp.init` via `FontRegistrar` — no Info.plist UIAppFonts).
+
+## Assets (read before integrating graphics)
+
+- `figma.com` is **unreachable from the shell** here (the Figma MCP can still *read* designs —
+  colors/sizes — but asset-URL downloads fail). The user exports images into `Assets/`;
+  integrate from there.
+- Prefer **PNG @3x, transparent**: Xcode's SVG importer silently drops shadow/blur filters, so
+  SVGs render flatter than the design. Add each as an `App/Assets.xcassets/<name>.imageset`
+  (single universal image, sized in code). SpriteKit tiles load via `UIImage(named:)` →
+  cached `SKTexture` in `GameScene`.
+- Map node positions are sampled from the painted path by `tools/path_sampler.swift` (finds
+  the tan path centre per y-fraction); rerun it when the map art changes.
+
+See `docs/NEXT_STEPS.md` for the prioritized remaining work and which assets are still needed.
