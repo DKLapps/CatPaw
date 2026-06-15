@@ -17,7 +17,8 @@ struct SplashView: View {
                     .font(Theme.titan(48))
                     .foregroundStyle(.white)
                 Text("🐾")
-                    .font(.system(size: 64))
+                    .font(.system(size: 56))
+                    .padding(.top, 8)
                 Spacer()
 
                 Button(action: onPlay) {
