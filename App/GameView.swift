@@ -2,18 +2,25 @@ import SwiftUI
 import SpriteKit
 import GameCore
 
-/// Hosts one level: the SpriteKit board plus the goal/moves HUD and the
-/// win/lose modal. Level selection (the map) comes in a later stage.
+/// Plays one level: the SpriteKit board plus the goal/moves HUD and the
+/// win/lose modal. Result and exit are reported to the router.
 struct GameView: View {
-    private let config: LevelConfig
+    let config: LevelConfig
+    let levelIndex: Int
+    var onResult: (LevelFinish) -> Void
+    var onClose: () -> Void
+
     @State private var scene: GameScene
     @State private var hud = LevelHUDState()
     @State private var finish: LevelFinish?
 
-    init() {
-        let config = LevelLoader.load("level_001")
+    init(config: LevelConfig, levelIndex: Int,
+         onResult: @escaping (LevelFinish) -> Void, onClose: @escaping () -> Void) {
         self.config = config
-        _scene = State(initialValue: GameView.makeScene(config))
+        self.levelIndex = levelIndex
+        self.onResult = onResult
+        self.onClose = onClose
+        _scene = State(initialValue: GameScene(config: config))
     }
 
     var body: some View {
@@ -29,13 +36,10 @@ struct GameView: View {
                 SpriteView(scene: scene, options: [.allowsTransparency])
                     .ignoresSafeArea()
 
-                VStack {
-                    header
-                    Spacer()
-                }
+                VStack { header; Spacer() }
 
                 if let finish {
-                    ResultModal(finish: finish, onReplay: replay)
+                    ResultModal(finish: finish, onReplay: replay, onHome: onClose)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -50,7 +54,13 @@ struct GameView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            badge(symbol: "👟", value: "\(hud.movesRemaining)")
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(10)
+                    .background(.white.opacity(0.18), in: Circle())
+            }
             Spacer()
             HStack(spacing: 8) {
                 ForEach(hud.goals) { goal in
@@ -65,7 +75,7 @@ struct GameView: View {
                 }
             }
             Spacer()
-            badge(symbol: "🐾", value: "\(hud.score)")
+            badge(symbol: "👟", value: "\(hud.movesRemaining)")
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -76,8 +86,7 @@ struct GameView: View {
             Text(symbol)
             Text(value)
                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white)
+                .monospacedDigit().foregroundStyle(.white)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(.white.opacity(0.18), in: Capsule())
@@ -85,32 +94,32 @@ struct GameView: View {
 
     private func wire(_ scene: GameScene) {
         scene.onHUD = { hud = $0 }
-        scene.onFinish = { finish = $0 }
+        scene.onFinish = { result in
+            finish = result
+            onResult(result)
+        }
     }
 
     private func replay() {
-        let fresh = GameView.makeScene(config)
+        let fresh = GameScene(config: config)
         fresh.size = scene.size
         fresh.scaleMode = .resizeFill
         wire(fresh)
         finish = nil
         scene = fresh
     }
-
-    private static func makeScene(_ config: LevelConfig) -> GameScene {
-        GameScene(config: config)
-    }
 }
 
-/// Win/lose card with stars, score and a replay button.
+/// Win/lose card with stars, score, replay and home.
 private struct ResultModal: View {
     let finish: LevelFinish
     let onReplay: () -> Void
+    let onHome: () -> Void
 
     var body: some View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
                 Text(finish.didWin ? "WELL DONE!" : "TRY AGAIN")
                     .font(.system(size: 28, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
@@ -119,7 +128,7 @@ private struct ResultModal: View {
                     HStack(spacing: 10) {
                         ForEach(0..<3, id: \.self) { i in
                             Image(systemName: i < finish.stars ? "star.fill" : "star")
-                                .font(.system(size: 36))
+                                .font(.system(size: 34))
                                 .foregroundStyle(i < finish.stars ? .yellow : .white.opacity(0.35))
                         }
                     }
@@ -128,26 +137,25 @@ private struct ResultModal: View {
                 VStack(spacing: 4) {
                     Text("Your score").font(.system(size: 15, design: .rounded)).foregroundStyle(.white.opacity(0.8))
                     Text("\(finish.score)")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
                         .foregroundStyle(.yellow)
                 }
 
                 Button(action: onReplay) {
                     Text(finish.didWin ? "PLAY AGAIN" : "RETRY")
-                        .font(.system(size: 20, weight: .heavy, design: .rounded))
+                        .font(.system(size: 19, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .frame(maxWidth: .infinity).padding(.vertical, 13)
                         .background(Color(red: 0.55, green: 0.80, blue: 0.25), in: Capsule())
                 }
+                Button("Home", action: onHome)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.85))
             }
-            .padding(28)
+            .padding(26)
             .frame(maxWidth: 320)
             .background(Color(red: 0.45, green: 0.28, blue: 0.66), in: RoundedRectangle(cornerRadius: 28))
             .padding(.horizontal, 32)
         }
     }
-}
-
-#Preview {
-    GameView()
 }

@@ -1,0 +1,64 @@
+import Foundation
+import GameCore
+
+/// Owns the player's saved state and persists it to disk as JSON.
+///
+/// Wraps `PlayerProgress` (pure model) with the app concerns: a clock for lives
+/// regen, file I/O, and coin rewards. Lives are derived on read so they keep
+/// regenerating while the app is open.
+@MainActor
+final class ProgressStore: ObservableObject {
+    @Published private(set) var progress: PlayerProgress
+
+    private let lives = LivesManager(maxLives: 5, regenInterval: 1800)
+    private let fileURL: URL
+
+    init() {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        fileURL = dir.appendingPathComponent("progress.json")
+
+        if let data = try? Data(contentsOf: fileURL),
+           let saved = try? JSONDecoder().decode(PlayerProgress.self, from: data) {
+            progress = saved
+        } else {
+            progress = .newGame(now: Date())
+        }
+    }
+
+    // MARK: Derived lives
+
+    var currentLives: Int { lives.current(progress.lives, now: Date()) }
+    var maxLives: Int { lives.maxLives }
+    var timeUntilNextLife: TimeInterval { lives.timeUntilNextLife(progress.lives, now: Date()) }
+    var canPlay: Bool { currentLives > 0 }
+
+    // MARK: Mutations
+
+    /// Records a level win: best stars, next level unlocked, coins from stars.
+    func recordWin(level: Int, stars: Int) {
+        progress.recordWin(level: level, stars: stars, coinReward: stars * 50)
+        save()
+    }
+
+    /// Spends a life after a loss.
+    func recordLoss() {
+        progress.lives = lives.lose(progress.lives, now: Date())
+        save()
+    }
+
+    /// Re-reads the saved file (the "Restore Progress" action).
+    func restore() {
+        if let data = try? Data(contentsOf: fileURL),
+           let saved = try? JSONDecoder().decode(PlayerProgress.self, from: data) {
+            progress = saved
+        }
+    }
+
+    private func save() {
+        // Normalise lives to current before writing so the file reflects reality.
+        progress.lives = lives.refreshed(progress.lives, now: Date())
+        if let data = try? JSONEncoder().encode(progress) {
+            try? data.write(to: fileURL, options: .atomic)
+        }
+    }
+}
