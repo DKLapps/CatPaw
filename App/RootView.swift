@@ -46,6 +46,7 @@ struct RootView: View {
             GameView(
                 config: LevelLoader.load(levelName(levelIndex)),
                 levelIndex: levelIndex,
+                store: store,
                 onResult: { result in
                     if result.didWin {
                         store.recordWin(level: levelIndex, stars: result.stars)

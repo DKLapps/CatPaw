@@ -74,9 +74,9 @@ public final class GameEngine<P: TileProvider> {
     ///
     /// `swapPositions` are the player's two swapped cells; on the first iteration
     /// a created special is placed on whichever of them lies in the match.
-    private func resolveCascades(swapPositions: [Position]) -> [ResolutionStep] {
+    private func resolveCascades(swapPositions: [Position], startDepth: Int = 0) -> [ResolutionStep] {
         var steps: [ResolutionStep] = []
-        var depth = 0
+        var depth = startDepth
         var preferredCreation: [Position] = swapPositions
 
         while depth < maxCascadeDepth {
@@ -102,33 +102,59 @@ public final class GameEngine<P: TileProvider> {
             // Newly created specials survive instead of clearing.
             cleared.subtract(createdPositions)
 
-            let gained = cleared.count * pointsPerTile * depth
-            score += gained
-
-            var clearedByType: [TileType: Int] = [:]
-            for position in cleared {
-                if let type = board.tile(at: position)?.type {
-                    clearedByType[type, default: 0] += 1
-                }
-            }
-
-            var next = board.clearing(cleared)
-            for creation in creations {
-                next = next.placingSpecial(creation.kind, at: creation.position)
-            }
-            next = GravityResolver.refill(GravityResolver.applyGravity(to: next), using: &provider)
-            board = next
-
-            steps.append(ResolutionStep(
-                cleared: cleared,
-                clearedByType: clearedByType,
-                scoreGained: gained,
-                boardAfter: board
-            ))
+            steps.append(applyClear(cleared, creations: creations, depth: depth))
             preferredCreation = [] // swap cells only matter for the first clear
         }
 
         return steps
+    }
+
+    /// Clears `cleared`, places any `creations`, applies gravity + refill, scores
+    /// the step (scaled by cascade `depth`), and returns the resulting step.
+    private func applyClear(
+        _ cleared: Set<Position>,
+        creations: [(position: Position, kind: SpecialKind)] = [],
+        depth: Int
+    ) -> ResolutionStep {
+        let gained = cleared.count * pointsPerTile * depth
+        score += gained
+
+        var clearedByType: [TileType: Int] = [:]
+        for position in cleared {
+            if let type = board.tile(at: position)?.type {
+                clearedByType[type, default: 0] += 1
+            }
+        }
+
+        var next = board.clearing(cleared)
+        for creation in creations {
+            next = next.placingSpecial(creation.kind, at: creation.position)
+        }
+        next = GravityResolver.refill(GravityResolver.applyGravity(to: next), using: &provider)
+        board = next
+
+        return ResolutionStep(
+            cleared: cleared,
+            clearedByType: clearedByType,
+            scoreGained: gained,
+            boardAfter: board
+        )
+    }
+
+    // MARK: Boosters
+
+    /// Hammer booster: removes the tile at `position` (triggering it if special),
+    /// then resolves any cascade. Returns the animation steps (empty if no tile).
+    public func removeTile(at position: Position) -> [ResolutionStep] {
+        guard board.tile(at: position) != nil else { return [] }
+        let cleared = BlastResolver.resolve(triggered: [position], in: board)
+        let first = applyClear(cleared, depth: 1)
+        return [first] + resolveCascades(swapPositions: [], startDepth: 1)
+    }
+
+    /// Shuffle booster: rearranges the board's tiles into a match-free layout.
+    public func shuffle<R: RandomNumberGenerator>(using rng: inout R) {
+        board = BoardShuffler.shuffled(board, using: &rng)
     }
 
     /// Chooses where a match's special piece is placed: the player's swap cell

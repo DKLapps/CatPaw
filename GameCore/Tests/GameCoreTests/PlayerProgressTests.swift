@@ -55,4 +55,19 @@ struct PlayerProgressTests {
         #expect(restored.stars(for: 2) == 3)
         #expect(restored.wallet.coins == 500)
     }
+
+    @Test("a save predating boosters decodes with the starter inventory")
+    func backwardCompatibleBoosters() throws {
+        let legacy = """
+        {
+          "wallet": { "coins": 120, "gems": 4 },
+          "lives": { "count": 5, "lastRefill": 0 },
+          "levelStars": { "1": 3 },
+          "highestUnlocked": 2
+        }
+        """
+        let restored = try JSONDecoder().decode(PlayerProgress.self, from: Data(legacy.utf8))
+        #expect(restored.boosters == .starter)
+        #expect(restored.wallet.coins == 120)
+    }
 }

@@ -15,6 +15,9 @@ final class GameUIModel: ObservableObject {
 struct GameView: View {
     let config: LevelConfig
     let levelIndex: Int
+    // Plain reference (not @ObservedObject) so store changes don't re-render the
+    // SpriteView; only the booster bar subview observes it.
+    let store: ProgressStore
     var onResult: (LevelFinish) -> Void
     var onClose: () -> Void
 
@@ -23,10 +26,11 @@ struct GameView: View {
     // subscribe to it, so HUD changes don't re-render the SpriteView.
     @State private var ui = GameUIModel()
 
-    init(config: LevelConfig, levelIndex: Int,
+    init(config: LevelConfig, levelIndex: Int, store: ProgressStore,
          onResult: @escaping (LevelFinish) -> Void, onClose: @escaping () -> Void) {
         self.config = config
         self.levelIndex = levelIndex
+        self.store = store
         self.onResult = onResult
         self.onClose = onClose
         _scene = State(initialValue: GameScene(config: config))
@@ -47,6 +51,12 @@ struct GameView: View {
 
                 GameHeader(ui: ui, onClose: onClose)
 
+                BoosterBar(
+                    store: store,
+                    onHammer: { if store.boosterCount(.hammer) > 0 { scene.armHammer() } },
+                    onShuffle: { if store.boosterCount(.shuffle) > 0 { scene.requestShuffle() } }
+                )
+
                 ResultOverlay(ui: ui, onReplay: replay, onHome: onClose)
             }
             .onAppear {
@@ -63,6 +73,7 @@ struct GameView: View {
             ui.finish = result
             onResult(result)
         }
+        scene.onBoosterUsed = { [store] kind in store.useBooster(kind) }
     }
 
     private func replay() {
@@ -122,6 +133,42 @@ private struct GameHeader: View {
     private func timeString(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded(.up)))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// The in-game booster bar at the bottom — re-renders on inventory changes only.
+private struct BoosterBar: View {
+    @ObservedObject var store: ProgressStore
+    var onHammer: () -> Void
+    var onShuffle: () -> Void
+
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack(spacing: 18) {
+                button(symbol: "🔨", count: store.boosterCount(.hammer), action: onHammer)
+                button(symbol: "🔀", count: store.boosterCount(.shuffle), action: onShuffle)
+            }
+            .padding(.bottom, 28)
+        }
+    }
+
+    private func button(symbol: String, count: Int, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(red: 0.96, green: 0.82, blue: 0.45).opacity(count > 0 ? 1 : 0.4))
+                    .frame(width: 64, height: 64)
+                    .overlay(Text(symbol).font(.system(size: 30)))
+                Text("\(count)")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(5)
+                    .background(Color(red: 0.90, green: 0.20, blue: 0.40), in: Circle())
+                    .offset(x: 8, y: -8)
+            }
+        }
+        .disabled(count == 0)
     }
 }
 

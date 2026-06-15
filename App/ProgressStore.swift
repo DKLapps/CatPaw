@@ -46,6 +46,20 @@ final class ProgressStore: ObservableObject {
         save()
     }
 
+    // MARK: Boosters
+
+    func boosterCount(_ kind: BoosterKind) -> Int {
+        progress.boosters.count(kind)
+    }
+
+    /// Consumes one booster if available; returns whether it succeeded.
+    @discardableResult
+    func useBooster(_ kind: BoosterKind) -> Bool {
+        guard progress.boosters.use(kind) else { return false }
+        save()
+        return true
+    }
+
     /// Re-reads the saved file (the "Restore Progress" action).
     func restore() {
         if let data = try? Data(contentsOf: fileURL),

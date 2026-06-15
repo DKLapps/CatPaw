@@ -32,6 +32,13 @@ final class GameScene: SKScene {
 
     var onHUD: ((LevelHUDState) -> Void)?
     var onFinish: ((LevelFinish) -> Void)?
+    /// Fires when a booster is actually consumed (hammer applied / shuffle done).
+    var onBoosterUsed: ((BoosterKind) -> Void)?
+
+    /// When armed, the next tap on a tile removes it (hammer booster).
+    private var hammerArmed = false
+    /// Whether the player is currently aiming the hammer.
+    var isHammerArmed: Bool { hammerArmed }
 
     private let swapDuration = 0.16
     private let clearDuration = 0.18
@@ -153,8 +160,8 @@ final class GameScene: SKScene {
         return node
     }
 
-    /// Places every tile at its final position with no animation (setup / resize).
-    private func placeBoard(_ board: Board) {
+    /// Places every tile at its final position (setup / resize / shuffle).
+    private func placeBoard(_ board: Board, fadeIn: Bool = false) {
         for row in tileNodes { for node in row { node?.removeFromParent() } }
         tileNodes = Array(repeating: Array(repeating: nil, count: config.cols), count: config.rows)
         displayTiles = Array(repeating: Array(repeating: nil, count: config.cols), count: config.rows)
@@ -165,6 +172,11 @@ final class GameScene: SKScene {
                 guard let tile = board.tile(at: position) else { continue }
                 let node = makeTileNode(for: tile)
                 node.position = point(for: position)
+                if fadeIn {
+                    node.alpha = 0
+                    node.setScale(0.6)
+                    node.run(.group([.fadeIn(withDuration: 0.25), .scale(to: 1, duration: 0.25)]))
+                }
                 addChild(node)
                 tileNodes[row][col] = node
                 displayTiles[row][col] = tile
@@ -220,7 +232,21 @@ final class GameScene: SKScene {
         let end = touch.location(in: self)
         let dx = end.x - startPoint.x
         let dy = end.y - startPoint.y
-        guard max(abs(dx), abs(dy)) > tileSize * 0.25 else { return }
+        let movement = max(abs(dx), abs(dy))
+
+        // Hammer: a tap (not a swipe) on a tile removes it.
+        if hammerArmed {
+            hammerArmed = false
+            guard movement < tileSize * 0.5 else { return }
+            let steps = engine.removeTile(at: start)
+            guard !steps.isEmpty else { return }
+            onBoosterUsed?(.hammer)
+            isAnimating = true
+            play(steps: steps, index: 0)
+            return
+        }
+
+        guard movement > tileSize * 0.25 else { return }
 
         let target: Position
         if abs(dx) > abs(dy) {
@@ -230,6 +256,25 @@ final class GameScene: SKScene {
         }
         guard engine.board.contains(target) else { return }
         performSwap(from: start, to: target)
+    }
+
+    // MARK: Boosters
+
+    /// Arms the hammer: the next tile tap will remove that tile.
+    func armHammer() {
+        guard !isAnimating, !isFinished else { return }
+        hammerArmed = true
+    }
+
+    /// Shuffles the board (shuffle booster), with a quick fade-in.
+    func requestShuffle() {
+        guard !isAnimating, !isFinished else { return }
+        isAnimating = true
+        var rng = SystemRandomNumberGenerator()
+        engine.shuffle(using: &rng)
+        onBoosterUsed?(.shuffle)
+        placeBoard(engine.board, fadeIn: true)
+        run(.wait(forDuration: 0.28)) { [weak self] in self?.isAnimating = false }
     }
 
     // MARK: Move resolution
