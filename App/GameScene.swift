@@ -2,15 +2,21 @@ import SpriteKit
 import GameCore
 
 /// Renders one level's board, translates swipes into engine moves, and drives a
-/// `LevelSession` (goals, move limit, win/lose). It's a view of the pure logic:
-/// it animates the cascade steps the engine returns and pushes HUD updates out.
+/// `LevelSession` (goals, move limit, win/lose). It's a view of the pure logic.
+///
+/// Cascade steps are animated by *reconciling* the existing tile nodes against
+/// the engine's `boardAfter`: matched tiles fade out, surviving tiles fall to
+/// their new rows, and only genuinely new tiles drop in from above. Nodes are
+/// never wholesale-recreated mid-cascade, so the board never looks "replaced".
 final class GameScene: SKScene {
 
     private let config: LevelConfig
     private var engine: GameEngine<RandomTileProvider<SystemRandomNumberGenerator>>!
     private let session: LevelSession
 
+    /// Live node grid and the tile each cell currently displays (kept in sync).
     private var tileNodes: [[SKNode?]] = []
+    private var displayTiles: [[Tile?]] = []
     private var iceNodes: [Position: SKNode] = [:]
 
     private var tileSize: CGFloat = 0
@@ -21,9 +27,7 @@ final class GameScene: SKScene {
     private var swipeStart: Position?
     private var swipeStartPoint: CGPoint?
 
-    /// Pushes live HUD state (moves, goals, score) to SwiftUI.
     var onHUD: ((LevelHUDState) -> Void)?
-    /// Fires once when the level is won or lost.
     var onFinish: ((LevelFinish) -> Void)?
 
     private let swapDuration = 0.16
@@ -46,7 +50,7 @@ final class GameScene: SKScene {
         scaleMode = .resizeFill
         setupEngine()
         layoutMetrics()
-        rebuild(from: engine.board, animated: false)
+        placeBoard(engine.board)
         buildIce()
         pushHUD()
     }
@@ -63,9 +67,9 @@ final class GameScene: SKScene {
 
     override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
-        guard engine != nil, size.width > 0 else { return }
+        guard engine != nil, size.width > 0, !isAnimating else { return }
         layoutMetrics()
-        rebuild(from: engine.board, animated: false)
+        placeBoard(engine.board)
         buildIce()
     }
 
@@ -97,7 +101,7 @@ final class GameScene: SKScene {
         return position
     }
 
-    // MARK: Rendering
+    // MARK: Tile nodes
 
     private func makeTileNode(for tile: Tile) -> SKNode {
         let inset = tileSize * 0.08
@@ -128,27 +132,25 @@ final class GameScene: SKScene {
         return node
     }
 
-    private func rebuild(from board: Board, animated: Bool) {
+    /// Places every tile at its final position with no animation (setup / resize).
+    private func placeBoard(_ board: Board) {
         for row in tileNodes { for node in row { node?.removeFromParent() } }
         tileNodes = Array(repeating: Array(repeating: nil, count: config.cols), count: config.rows)
+        displayTiles = Array(repeating: Array(repeating: nil, count: config.cols), count: config.rows)
 
         for row in 0..<config.rows {
             for col in 0..<config.cols {
                 let position = Position(row: row, col: col)
                 guard let tile = board.tile(at: position) else { continue }
                 let node = makeTileNode(for: tile)
-                let target = point(for: position)
-                node.position = animated
-                    ? CGPoint(x: target.x, y: target.y + size.height * 0.6)
-                    : target
+                node.position = point(for: position)
                 addChild(node)
                 tileNodes[row][col] = node
-                if animated { node.run(.move(to: target, duration: dropDuration)) }
+                displayTiles[row][col] = tile
             }
         }
     }
 
-    /// Draws the ice overlay for cells that still hold ice.
     private func buildIce() {
         for node in iceNodes.values { node.removeFromParent() }
         iceNodes.removeAll()
@@ -219,12 +221,17 @@ final class GameScene: SKScene {
         fromNode.run(.move(to: point(for: to), duration: swapDuration))
         toNode.run(.move(to: point(for: from), duration: swapDuration)) { [weak self] in
             guard let self else { return }
-            self.tileNodes[to.row][to.col] = fromNode
-            self.tileNodes[from.row][from.col] = toNode
+            self.swapCells(from, to)
 
             switch self.engine.attemptSwap(from, to) {
             case .invalid:
-                self.revertSwap(from: from, to: to, fromNode: fromNode, toNode: toNode)
+                // No match: swap the tiles back.
+                fromNode.run(.move(to: self.point(for: from), duration: self.swapDuration))
+                toNode.run(.move(to: self.point(for: to), duration: self.swapDuration)) { [weak self] in
+                    guard let self else { return }
+                    self.swapCells(from, to)
+                    self.isAnimating = false
+                }
             case let .resolved(steps):
                 self.session.consumeMove()
                 self.play(steps: steps, index: 0)
@@ -232,14 +239,14 @@ final class GameScene: SKScene {
         }
     }
 
-    private func revertSwap(from: Position, to: Position, fromNode: SKNode, toNode: SKNode) {
-        fromNode.run(.move(to: point(for: from), duration: swapDuration))
-        toNode.run(.move(to: point(for: to), duration: swapDuration)) { [weak self] in
-            guard let self else { return }
-            self.tileNodes[from.row][from.col] = fromNode
-            self.tileNodes[to.row][to.col] = toNode
-            self.isAnimating = false
-        }
+    /// Swaps both the node grid and the displayed-tile grid for two cells.
+    private func swapCells(_ a: Position, _ b: Position) {
+        let nodeA = tileNodes[a.row][a.col]
+        tileNodes[a.row][a.col] = tileNodes[b.row][b.col]
+        tileNodes[b.row][b.col] = nodeA
+        let tileA = displayTiles[a.row][a.col]
+        displayTiles[a.row][a.col] = displayTiles[b.row][b.col]
+        displayTiles[b.row][b.col] = tileA
     }
 
     private func play(steps: [ResolutionStep], index: Int) {
@@ -249,25 +256,92 @@ final class GameScene: SKScene {
             checkFinish()
             return
         }
-        let step = steps[index]
+        applyStep(steps[index]) { [weak self] in
+            self?.play(steps: steps, index: index + 1)
+        }
+    }
+
+    /// Animates one cascade step: fade matched tiles, then fall + spawn.
+    private func applyStep(_ step: ResolutionStep, completion: @escaping () -> Void) {
         session.apply(step: step)
 
-        let clear = SKAction.group([
+        let fade = SKAction.group([
             .fadeOut(withDuration: clearDuration),
             .scale(to: 0.1, duration: clearDuration),
         ])
         for position in step.cleared {
-            tileNodes[position.row][position.col]?.run(clear)
-            iceNodes[position]?.run(.sequence([.fadeOut(withDuration: clearDuration), .removeFromParent()]))
-            iceNodes[position] = nil
+            if let node = tileNodes[position.row][position.col] {
+                node.run(.sequence([fade, .removeFromParent()]))
+            }
+            tileNodes[position.row][position.col] = nil
+            displayTiles[position.row][position.col] = nil
+            if let ice = iceNodes[position] {
+                ice.run(.sequence([.fadeOut(withDuration: clearDuration), .removeFromParent()]))
+                iceNodes[position] = nil
+            }
         }
 
         run(.wait(forDuration: clearDuration)) { [weak self] in
             guard let self else { return }
-            self.rebuild(from: step.boardAfter, animated: true)
+            self.reconcile(to: step.boardAfter)
             self.pushHUD()
-            self.run(.wait(forDuration: self.dropDuration)) { [weak self] in
-                self?.play(steps: steps, index: index + 1)
+            self.run(.wait(forDuration: self.dropDuration), completion: completion)
+        }
+    }
+
+    /// Falls surviving tiles to their new rows and drops in new tiles per column,
+    /// matching the engine's gravity + refill in `board`.
+    private func reconcile(to board: Board) {
+        var nextNodes: [[SKNode?]] = Array(
+            repeating: Array(repeating: nil, count: config.cols), count: config.rows)
+
+        for col in 0..<config.cols {
+            var survivors: [(node: SKNode, tile: Tile)] = []
+            for row in 0..<config.rows {
+                if let node = tileNodes[row][col], let tile = displayTiles[row][col] {
+                    survivors.append((node, tile))
+                }
+            }
+            let holes = config.rows - survivors.count
+
+            // New tiles fall into the top `holes` rows, from above the board.
+            for row in 0..<holes {
+                let position = Position(row: row, col: col)
+                guard let tile = board.tile(at: position) else { continue }
+                let node = makeTileNode(for: tile)
+                let target = point(for: position)
+                node.position = CGPoint(x: target.x, y: target.y + CGFloat(holes - row) * tileSize)
+                addChild(node)
+                node.run(.move(to: target, duration: dropDuration))
+                nextNodes[row][col] = node
+            }
+
+            // Surviving tiles keep their identity and fall to the remaining rows.
+            for (offset, survivor) in survivors.enumerated() {
+                let finalRow = holes + offset
+                let position = Position(row: finalRow, col: col)
+                guard let targetTile = board.tile(at: position) else { continue }
+                let target = point(for: position)
+                if survivor.tile == targetTile {
+                    survivor.node.run(.move(to: target, duration: dropDuration))
+                    nextNodes[finalRow][col] = survivor.node
+                } else {
+                    // The tile changed in place (e.g. it became a special piece):
+                    // swap in a fresh node, animating from the old position.
+                    let replacement = makeTileNode(for: targetTile)
+                    replacement.position = survivor.node.position
+                    addChild(replacement)
+                    survivor.node.removeFromParent()
+                    replacement.run(.move(to: target, duration: dropDuration))
+                    nextNodes[finalRow][col] = replacement
+                }
+            }
+        }
+
+        tileNodes = nextNodes
+        for row in 0..<config.rows {
+            for col in 0..<config.cols {
+                displayTiles[row][col] = board.tile(at: Position(row: row, col: col))
             }
         }
     }
