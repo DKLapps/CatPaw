@@ -28,8 +28,6 @@ struct LevelMapView: View {
                     .padding(.top, 8)
 
                 path
-
-                bottomNav
             }
         }
     }
@@ -141,17 +139,4 @@ struct LevelMapView: View {
         }
     }
 
-    private var bottomNav: some View {
-        HStack {
-            ForEach(["pawprint.fill", "trophy.fill", "house.fill", "envelope.fill", "bubble.left.fill"], id: \.self) { icon in
-                Spacer()
-                Image(systemName: icon)
-                    .font(.system(size: 22))
-                    .foregroundStyle(icon == "house.fill" ? .white : .white.opacity(0.55))
-                Spacer()
-            }
-        }
-        .padding(.vertical, 14)
-        .background(Color(red: 0.18, green: 0.40, blue: 0.27))
-    }
 }

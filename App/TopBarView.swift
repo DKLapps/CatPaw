@@ -13,11 +13,6 @@ struct TopBarView: View {
                 livesChip
                 chip(symbol: "💎", text: "\(store.progress.wallet.gems)", plus: true)
                 Spacer()
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.white)
-                    .padding(8)
-                    .background(.black.opacity(0.18), in: Circle())
             }
         }
     }
