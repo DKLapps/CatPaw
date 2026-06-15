@@ -18,7 +18,9 @@ struct GameView: View {
     // Plain reference (not @ObservedObject) so store changes don't re-render the
     // SpriteView; only the booster bar subview observes it.
     let store: ProgressStore
+    var nextLevelAvailable: Bool
     var onResult: (LevelFinish) -> Void
+    var onNextLevel: () -> Void
     var onClose: () -> Void
 
     @State private var scene: GameScene
@@ -27,12 +29,16 @@ struct GameView: View {
     @State private var ui = GameUIModel()
 
     init(config: LevelConfig, levelIndex: Int, store: ProgressStore,
-         boosts: [BoosterKind] = [],
-         onResult: @escaping (LevelFinish) -> Void, onClose: @escaping () -> Void) {
+         boosts: [BoosterKind] = [], nextLevelAvailable: Bool,
+         onResult: @escaping (LevelFinish) -> Void,
+         onNextLevel: @escaping () -> Void,
+         onClose: @escaping () -> Void) {
         self.config = config
         self.levelIndex = levelIndex
         self.store = store
+        self.nextLevelAvailable = nextLevelAvailable
         self.onResult = onResult
+        self.onNextLevel = onNextLevel
         self.onClose = onClose
         _scene = State(initialValue: GameScene(config: config, boosts: boosts))
     }
@@ -58,7 +64,13 @@ struct GameView: View {
                     onShuffle: { if store.boosterCount(.shuffle) > 0 { scene.requestShuffle() } }
                 )
 
-                ResultOverlay(ui: ui, onReplay: replay, onHome: onClose)
+                ResultOverlay(
+                    ui: ui,
+                    nextLevelAvailable: nextLevelAvailable,
+                    onNext: onNextLevel,
+                    onReplay: replay,
+                    onHome: onClose
+                )
             }
             .onAppear {
                 scene.size = geo.size
@@ -176,13 +188,16 @@ private struct BoosterBar: View {
 /// The win/lose modal layer — re-renders on result changes only.
 private struct ResultOverlay: View {
     @ObservedObject var ui: GameUIModel
+    var nextLevelAvailable: Bool
+    var onNext: () -> Void
     var onReplay: () -> Void
     var onHome: () -> Void
 
     var body: some View {
         ZStack {
             if let finish = ui.finish {
-                ResultModal(finish: finish, onReplay: onReplay, onHome: onHome)
+                ResultModal(finish: finish, nextLevelAvailable: nextLevelAvailable,
+                            onNext: onNext, onReplay: onReplay, onHome: onHome)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -190,9 +205,12 @@ private struct ResultOverlay: View {
     }
 }
 
-/// Win/lose card with stars, score, replay and home.
+/// Win/lose card. On a win the primary action is Next Level (or Back to Map on
+/// the last level) and Play Again is secondary; on a loss the primary is Retry.
 private struct ResultModal: View {
     let finish: LevelFinish
+    let nextLevelAvailable: Bool
+    let onNext: () -> Void
     let onReplay: () -> Void
     let onHome: () -> Void
 
@@ -221,21 +239,42 @@ private struct ResultModal: View {
                         .foregroundStyle(.yellow)
                 }
 
-                Button(action: onReplay) {
-                    Text(finish.didWin ? "PLAY AGAIN" : "RETRY")
-                        .font(.system(size: 19, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Color(red: 0.55, green: 0.80, blue: 0.25), in: Capsule())
+                if finish.didWin {
+                    primaryButton(nextLevelAvailable ? "NEXT LEVEL" : "BACK TO MAP",
+                                  action: nextLevelAvailable ? onNext : onHome)
+                    HStack(spacing: 18) {
+                        secondaryButton("Play Again", action: onReplay)
+                        secondaryButton("Home", action: onHome)
+                    }
+                } else {
+                    primaryButton("RETRY", action: onReplay)
+                    secondaryButton("Home", action: onHome)
                 }
-                Button("Home", action: onHome)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.85))
             }
             .padding(26)
             .frame(maxWidth: 320)
             .background(Color(red: 0.45, green: 0.28, blue: 0.66), in: RoundedRectangle(cornerRadius: 28))
             .padding(.horizontal, 32)
+        }
+    }
+
+    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 19, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity).padding(.vertical, 13)
+                .background(Color(red: 0.55, green: 0.80, blue: 0.25), in: Capsule())
+        }
+    }
+
+    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 18).padding(.vertical, 9)
+                .overlay(Capsule().stroke(.white.opacity(0.4), lineWidth: 1.5))
         }
     }
 }

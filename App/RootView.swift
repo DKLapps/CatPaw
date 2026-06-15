@@ -59,11 +59,21 @@ struct RootView: View {
                 levelIndex: levelIndex,
                 store: store,
                 boosts: pendingBoosts,
+                nextLevelAvailable: levelIndex + 1 <= Self.availableLevels,
                 onResult: { result in
                     if result.didWin {
                         store.recordWin(level: levelIndex, stars: result.stars)
                     } else {
                         store.recordLoss()
+                    }
+                },
+                onNextLevel: {
+                    pendingBoosts = []
+                    let next = levelIndex + 1
+                    if next <= Self.availableLevels, store.canPlay {
+                        screen = .playing(levelIndex: next)
+                    } else {
+                        screen = .map
                     }
                 },
                 onClose: { screen = .map }
