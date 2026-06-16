@@ -24,11 +24,37 @@ enum Theme {
     static let gold = Color(hex: 0xFAC12E)
     static let goldBorder = Color(hex: 0xFFA800)
 
-    /// The game's display font (Titan One), registered at launch.
+    // Booster slots & badges (shared so every slot/badge looks identical)
+    static let boosterSlot = Color(hex: 0xF5D173)   // gold booster tile
+    static let badge = Color(hex: 0xE63366)         // red count badge / accent
+    static let buyGreen = Color(hex: 0x8CCC40)      // shop buy buttons
+    static let selectGreen = Color(hex: 0x66D94D)   // selected-state outline
+
+    /// The game's display font (Titan One), registered at launch. This is the
+    /// single typeface used for ALL text in the app.
     static func titan(_ size: CGFloat) -> Font { .custom("Titan One", size: size) }
 
     static let playGradient = LinearGradient(
         colors: [playTop, playBottom], startPoint: .top, endPoint: .bottom)
+}
+
+/// The standard close affordance — a white-on-pink filled X — so the close
+/// control looks identical on every modal and overlay. Plays tap feedback.
+struct CloseButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            AudioManager.shared.play(.button)
+            HapticManager.shared.play(.button)
+            action()
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 30))
+                .foregroundStyle(.white, Theme.ribbonPink)
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 extension Color {

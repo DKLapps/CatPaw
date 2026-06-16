@@ -1,0 +1,12 @@
+{
+  "rows": 7,
+  "cols": 7,
+  "allowedTypes": ["orangePaw", "brownPaw", "grayPaw", "whitePaw", "fishbone", "can"],
+  "limit": { "kind": "moves", "value": 20 },
+  "goals": [
+    { "type": "collect", "tile": "grayPaw", "count": 30 },
+    { "type": "collect", "tile": "brownPaw", "count": 30 }
+  ],
+  "ice": [],
+  "starThresholds": [2600, 5800, 11500]
+}

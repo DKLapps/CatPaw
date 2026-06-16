@@ -41,7 +41,23 @@ Stages 1–5 substantially complete:
   exact Figma palette, **PNG art** for tiles (with shadows), currency icons
   (coin/gem/heart), map background + node platform/pin.
 - **Audio**: `AudioManager` (AVFoundation) — SFX (match/invalid/boost/win/lose/button)
-  + looping music. User's mp3s in `App/Audio/`.
+  + looping music. User's mp3s in `App/Audio/`. Toggleable + persisted via
+  `SettingsView` (gear on the map top bar).
+- **Match juice** (`GameScene` "Juice / effects" section, no assets): all tiles
+  now live under a `worldNode` so the board can be **shaken** (intensity scales
+  with clear size); matched tiles **pop** (scale overshoot) and **burst** into
+  additive sparks tinted to the tile colour (procedural `sparkTexture`); a
+  floating **"+N"** rises from each cleared cluster; falling tiles **ease-in +
+  squash** on landing.
+- **Haptics**: `HapticManager` (mirrors `AudioManager` — persisted toggle in
+  Settings) fires on match/invalid/win/lose/boost/button. Wired alongside every
+  `AudioManager.shared.play` site + UI buttons. No-op on simulator.
+- **Design audit (font + elements)**: ALL readable text now uses the single
+  `Theme.titan` (Titan One) face — the remaining `.font(.system…)` calls are
+  only SF Symbols / emoji. Shared `CloseButton` (white-on-pink X) replaces 3
+  divergent close styles; booster-slot gold / count-badge red / shop greens are
+  now `Theme` constants (`boosterSlot`, `badge`, `buyGreen`, `selectGreen`)
+  instead of per-view hardcoded RGB.
 
 ## Asset pipeline (IMPORTANT gotchas)
 
@@ -60,15 +76,18 @@ Stages 1–5 substantially complete:
 
 ## REMAINING WORK
 
-### A. No new assets needed (can do now)
-1. **Goal chips** in HUD (`GameScene.pushHUD` → `GoalChip`) and the start modal
-   currently use emoji glyphs (`TileAppearance.glyph`). Swap to the real tile
-   images (`tile_*` assets) for collect goals, and an ice image once available.
-2. **Settings/sound toggle**: `AudioManager` has `soundEnabled`/`musicEnabled`
-   flags but no UI. Add a small settings entry (the gear was removed) to toggle
-   music/SFX, persisted.
-3. **Shop row symbols** still emoji (🔨🔀❤️💎) — use the real icons where they exist
-   (coin/gem/heart done in top bar; reuse in shop).
+### A. No new assets needed — ✅ DONE
+1. ✅ **Goal chips** now render real `tile_*` art for collect goals (HUD +
+   start modal) via the shared `SymbolIcon` view; ice still falls back to 🧊
+   until ice art exists (B5). `GameScene.pushHUD`/`LevelStartModal` emit
+   `TileAppearance.assetName`; `SymbolIcon` picks image-vs-emoji per symbol.
+2. ✅ **Settings/sound toggle**: `AudioManager` is now an `ObservableObject`
+   persisting `soundEnabled`/`musicEnabled` to `UserDefaults` (music starts/
+   stops live). New `SettingsView` card, opened by a gear in `TopBarView`
+   (overlay in `LevelMapView`).
+3. ✅ **Shop currency icons**: coin/gem/heart balances + rows use
+   `icon_coin`/`icon_gem`/`icon_heart` via `SymbolIcon`. Hammer/shuffle rows
+   and the price-capsule glyphs stay emoji until booster art lands (B6).
 
 ### B. Need art from the user (PNG @3x transparent)
 4. **Special-piece art**: striped (H/V), bomb, colour bomb → render on tiles in
@@ -76,14 +95,39 @@ Stages 1–5 substantially complete:
 5. **Ice / obstacle art** (`ice`) → replace the 🧊 emoji overlay in `GameScene.makeIceNode`.
 6. **Booster icons**: `booster_hammer`, `booster_shuffle`, `boost_bomb` → replace
    emoji in `GameView.BoosterBar` and `LevelStartModal` boost slots.
-7. **App icon** `1024×1024 PNG` (no alpha) → fill `AppIcon.appiconset`.
+7. ✅ **App icon** done (`AppIcon.appiconset` filled, commit `5407d02`).
 8. (Optional) **Lives chip** "+" and the boost-slot "lock"/"key"/"portal" icons if
    the design wants them; currently SF Symbols / styled.
+9. ✅ **Animated map decorations** done. User supplied a **clean `Map.png`**
+   (decorations removed; same 2556×4527 size so node `pathPoints` still line up)
+   plus separate sprites (`Assets/{Butterfly,Tree1,Tree2,Grass,Flower1,Flower2,
+   Flowers,Leaves,Clew}.png` → `deco_*` imagesets; a single `Butterfly.png` is
+   placed 5× as independently-flying butterflies — the earlier `Butterflys.png`
+   flock is unused). `LevelMapView` now has an
+   "Animated scenery" section: a `Deco` list placed in map fractions (rendered
+   over the map, behind the tappable nodes) animated by a `DecorationView` —
+   `sway` (rotation from base), `bob` (offset), `butterfly` (chaotic wander via
+   `TimelineView(.animation)` summing incommensurate sines + `scaleEffect(x:)`
+   wing-flap; each gets a distinct `seed`), and `still` (no motion — yarn ball &
+   bottom foliage frame). **Gotcha:** the map is zoomed 2.1× and centred, so only
+   the band **x∈[0.26,0.74]** is ever on-screen — keep decoration x in that
+   range. Indices give the `ForEach` stable identity so parent re-renders don't
+   restart the loops. Map scroll bounce is disabled app-wide via
+   `UIScrollView.appearance().bounces = false` in `CatPawApp.init` (the map is
+   the only scroll view) so overscroll never reveals the flat background.
+   **Map layout:** `LevelMapView.pathPoints` now has **10 node slots**, re-sampled
+   on the clean map by `tools/path_sampler.swift` (the bridge carries 2 nodes; the
+   river gap y≈0.56–0.63 is skipped). `zoom` lowered 2.1→1.7 so the castle + the
+   FINISH sign clear the top. All 10 slots are now authored & playable (C9).
 
 ### C. Bigger / later
-9. **More levels** (content) — author `level_004+.json`; the map currently has 6
-   node slots on one screen. For a **longer map**, the user provides a taller map
-   PNG and we extend `LevelMapView.pathPoints` (rerun `path_sampler.swift`).
+9. ✅ **10 levels authored** (`level_001..010.json`, `RootView.availableLevels =
+   10`). Difficulty ramps: L4 single high-count collect, L5 timed dual-collect,
+   L6 collect+ice, L7–8 introduce `whitePaw` (6 types), L9–10 are **7×7** boards
+   (L10 boss: collect 30 + clear 10 ice). Verified — all decode, ice in-bounds,
+   goals spawnable, boards generate/resolve, 7×7 renders in the sim. For an even
+   longer map, the user provides a taller map PNG and we extend
+   `LevelMapView.pathPoints` (rerun `path_sampler.swift`).
 10. **Real StoreKit IAP** — `CatPaw.storekit` config works only via the Xcode
     scheme (simctl shows "gem packs unavailable"). For production, set up products
     in App Store Connect.

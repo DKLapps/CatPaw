@@ -26,6 +26,9 @@ To visually verify a specific screen on the simulator, temporarily change the in
 value of `RootView.screen` (`.splash` / `.map` / `.shop` / `.playing(levelIndex:)`), then
 **uninstall + install** before launching — `simctl launch` alone re-foregrounds a stale
 instance and shows the old screen. Always revert `RootView.screen` to `.splash` afterward.
+The bundle id is `com.catpaw.app` (install/launch/`io screenshot` via `simctl`). The map is a
+tall scroll view: temporarily flip `LevelMapView.defaultScrollAnchor(.top/.bottom)` to capture
+its top (castle) vs bottom (START) in a static screenshot.
 
 ## Architecture
 
@@ -85,6 +88,10 @@ reset the board). Keep that isolation when touching `GameView`.
   `App/Fonts/*.ttf`, `App/Levels/*.json`).
 - Colors/fonts come from `App/Theme.swift` (exact Figma values; Titan One font registered at
   runtime in `CatPawApp.init` via `FontRegistrar` — no Info.plist UIAppFonts).
+- **All on-screen text uses `Theme.titan`** (Titan One); `.font(.system…)` is reserved for SF
+  Symbols and emoji glyphs only. Shared UI atoms: `SymbolIcon` (asset-or-emoji), `CloseButton`.
+- `AudioManager`/`HapticManager` are `@MainActor` `ObservableObject` singletons persisting flags
+  to `UserDefaults`, toggled in `SettingsView`; play feedback alongside each other at event sites.
 
 ## Assets (read before integrating graphics)
 
@@ -97,5 +104,10 @@ reset the board). Keep that isolation when touching `GameView`.
   cached `SKTexture` in `GameScene`.
 - Map node positions are sampled from the painted path by `tools/path_sampler.swift` (finds
   the tan path centre per y-fraction); rerun it when the map art changes.
+- The map is drawn zoomed (`LevelMapView.zoom`) and centred, so **only the middle x-band is ever
+  on-screen** (≈[0.21,0.79] at zoom 1.7) — keep nodes AND decorations within it. Animated scenery
+  (`deco_*` sprites) is placed as map fractions, behind the tappable nodes, by `DecorationView`.
+- `sips -c W H` crops **centred**, not from the top — use Python PIL to inspect a specific map
+  region/corner (e.g. the castle at the top).
 
 See `docs/NEXT_STEPS.md` for the prioritized remaining work and which assets are still needed.

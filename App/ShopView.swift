@@ -43,21 +43,17 @@ struct ShopView: View {
                 .font(Theme.titan(26))
                 .foregroundStyle(.white)
             Spacer()
-            balance(symbol: "🐾", value: store.progress.wallet.coins)
-            balance(symbol: "💎", value: store.progress.wallet.gems)
-            Button(action: onClose) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(.white.opacity(0.9))
-            }
+            balance(symbol: "icon_coin", value: store.progress.wallet.coins)
+            balance(symbol: "icon_gem", value: store.progress.wallet.gems)
+            CloseButton(action: onClose)
         }
         .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 6)
     }
 
     private func balance(symbol: String, value: Int) -> some View {
         HStack(spacing: 4) {
-            Text(symbol)
-            Text("\(value)").font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            SymbolIcon(symbol: symbol, size: 20)
+            Text("\(value)").font(Theme.titan(14)).foregroundStyle(.white)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(.white.opacity(0.15), in: Capsule())
@@ -85,7 +81,7 @@ struct ShopView: View {
     private var livesSection: some View {
         let full = store.currentLives >= store.maxLives
         return section("Lives") {
-            row(symbol: "❤️", title: "Refill lives",
+            row(symbol: "icon_heart", title: "Refill lives",
                 subtitle: full ? "Already full" : "\(store.currentLives)/\(store.maxLives)",
                 price: "💎 \(store.livesRefillPrice)",
                 enabled: !full && store.progress.wallet.gems >= store.livesRefillPrice) {
@@ -100,12 +96,12 @@ struct ShopView: View {
         section("Gems") {
             if storeKit.products.isEmpty {
                 Text("Gem packs unavailable")
-                    .font(.system(size: 14, design: .rounded))
+                    .font(Theme.titan(13))
                     .foregroundStyle(.white.opacity(0.7))
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(storeKit.products, id: \.id) { product in
-                    row(symbol: "💎", title: product.displayName,
+                    row(symbol: "icon_gem", title: product.displayName,
                         subtitle: "+\(storeKit.gems(for: product)) gems",
                         price: product.displayPrice, enabled: true) {
                         Task { await storeKit.purchase(product) }
@@ -129,18 +125,22 @@ struct ShopView: View {
     private func row(symbol: String, title: String, subtitle: String,
                      price: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
-            Text(symbol).font(.system(size: 30))
+            SymbolIcon(symbol: symbol, size: 30)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 16, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                Text(subtitle).font(.system(size: 12, design: .rounded)).foregroundStyle(.white.opacity(0.7))
+                Text(title).font(Theme.titan(15)).foregroundStyle(.white)
+                Text(subtitle).font(Theme.titan(11)).foregroundStyle(.white.opacity(0.7))
             }
             Spacer()
-            Button(action: action) {
+            Button {
+                AudioManager.shared.play(.button)
+                HapticManager.shared.play(.button)
+                action()
+            } label: {
                 Text(price)
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(Theme.titan(14))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Color(red: 0.55, green: 0.80, blue: 0.25).opacity(enabled ? 1 : 0.4), in: Capsule())
+                    .background(Theme.buyGreen.opacity(enabled ? 1 : 0.4), in: Capsule())
             }
             .disabled(!enabled)
         }

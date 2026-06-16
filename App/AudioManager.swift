@@ -1,12 +1,14 @@
 import AVFoundation
+import Combine
 
 /// Plays bundled sound effects and looping background music.
 ///
 /// SFX players are preloaded and restarted on demand; music loops on its own
 /// player. Uses the ambient session category so it mixes politely and respects
-/// the silent switch.
+/// the silent switch. The two on/off flags are persisted across launches and
+/// published so the settings UI can bind to them.
 @MainActor
-final class AudioManager {
+final class AudioManager: ObservableObject {
     static let shared = AudioManager()
 
     enum SFX: String, CaseIterable {
@@ -19,13 +21,31 @@ final class AudioManager {
         case button = "sfx_button"
     }
 
-    var soundEnabled = true
-    var musicEnabled = true
+    private enum Keys {
+        static let sound = "audio.soundEnabled"
+        static let music = "audio.musicEnabled"
+    }
+
+    @Published var soundEnabled: Bool {
+        didSet { UserDefaults.standard.set(soundEnabled, forKey: Keys.sound) }
+    }
+
+    @Published var musicEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(musicEnabled, forKey: Keys.music)
+            if musicEnabled { startMusic() } else { stopMusic() }
+        }
+    }
 
     private var players: [SFX: AVAudioPlayer] = [:]
     private var music: AVAudioPlayer?
 
     private init() {
+        let defaults = UserDefaults.standard
+        defaults.register(defaults: [Keys.sound: true, Keys.music: true])
+        soundEnabled = defaults.bool(forKey: Keys.sound)
+        musicEnabled = defaults.bool(forKey: Keys.music)
+
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         for sfx in SFX.allCases {

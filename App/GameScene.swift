@@ -22,6 +22,11 @@ final class GameScene: SKScene {
     private var tileSize: CGFloat = 0
     private var boardOrigin = CGPoint.zero
 
+    /// Container holding every gameplay node (tiles, ice, effects) so the whole
+    /// board can be shaken as a unit. Lives at the scene origin; only nudged
+    /// transiently during a shake, then returned to zero.
+    private let worldNode = SKNode()
+
     private var isAnimating = false
     private var isFinished = false
     private var swipeStart: Position?
@@ -63,6 +68,7 @@ final class GameScene: SKScene {
         scaleMode = .resizeFill
         // Set up the board only once; a re-presentation must not reset it.
         guard engine == nil else { return }
+        addChild(worldNode)
         setupEngine()
         layoutMetrics()
         applyBoosts()
@@ -234,7 +240,7 @@ final class GameScene: SKScene {
                     node.setScale(0.6)
                     node.run(.group([.fadeIn(withDuration: 0.25), .scale(to: 1, duration: 0.25)]))
                 }
-                addChild(node)
+                worldNode.addChild(node)
                 tileNodes[row][col] = node
                 displayTiles[row][col] = tile
             }
@@ -248,7 +254,7 @@ final class GameScene: SKScene {
             let node = makeIceNode()
             node.position = point(for: position)
             node.zPosition = 5
-            addChild(node)
+            worldNode.addChild(node)
             iceNodes[position] = node
         }
     }
@@ -298,6 +304,7 @@ final class GameScene: SKScene {
             let steps = engine.removeTile(at: start)
             guard !steps.isEmpty else { return }
             AudioManager.shared.play(.boost)
+            HapticManager.shared.play(.boost)
             onBoosterUsed?(.hammer)
             isAnimating = true
             play(steps: steps, index: 0)
@@ -329,6 +336,7 @@ final class GameScene: SKScene {
         guard !isAnimating, !isFinished else { return }
         isAnimating = true
         AudioManager.shared.play(.boost)
+        HapticManager.shared.play(.boost)
         var rng = SystemRandomNumberGenerator()
         engine.shuffle(using: &rng)
         onBoosterUsed?(.shuffle)
@@ -351,6 +359,7 @@ final class GameScene: SKScene {
             switch self.engine.attemptSwap(from, to) {
             case .invalid:
                 AudioManager.shared.play(.invalid)
+                HapticManager.shared.play(.invalid)
                 // No match: swap the tiles back.
                 fromNode.run(.move(to: self.point(for: from), duration: self.swapDuration))
                 toNode.run(.move(to: self.point(for: to), duration: self.swapDuration)) { [weak self] in
@@ -360,6 +369,7 @@ final class GameScene: SKScene {
                 }
             case let .resolved(steps):
                 AudioManager.shared.play(.match)
+                HapticManager.shared.play(.match)
                 self.session.consumeMove()
                 self.play(steps: steps, index: 0)
             }
@@ -378,6 +388,8 @@ final class GameScene: SKScene {
 
     private func play(steps: [ResolutionStep], index: Int) {
         guard index < steps.count else {
+            worldNode.removeAction(forKey: "shake")
+            worldNode.position = .zero
             isAnimating = false
             pushHUD()
             checkFinish()
@@ -388,17 +400,32 @@ final class GameScene: SKScene {
         }
     }
 
-    /// Animates one cascade step: fade matched tiles, then fall + spawn.
+    /// Animates one cascade step: each matched tile pops (quick overshoot) and
+    /// bursts into sparks, a floating "+score" rises from the cleared cluster,
+    /// the board shakes proportionally to the clear size, then survivors fall.
     private func applyStep(_ step: ResolutionStep, completion: @escaping () -> Void) {
         session.apply(step: step)
 
-        let fade = SKAction.group([
-            .fadeOut(withDuration: clearDuration),
-            .scale(to: 0.1, duration: clearDuration),
+        let popLead = 0.07
+        let pop = SKAction.sequence([
+            .scale(to: 1.3, duration: popLead),
+            .group([
+                .fadeOut(withDuration: clearDuration),
+                .scale(to: 0.1, duration: clearDuration),
+            ]),
         ])
+
+        var centroid = CGPoint.zero
         for position in step.cleared {
+            let p = point(for: position)
+            centroid.x += p.x
+            centroid.y += p.y
+            let color = displayTiles[position.row][position.col]
+                .map { TileAppearance.color(for: $0.type) } ?? .white
+            spawnBurst(at: p, color: color)
             if let node = tileNodes[position.row][position.col] {
-                node.run(.sequence([fade, .removeFromParent()]))
+                node.zPosition = 10
+                node.run(.sequence([pop, .removeFromParent()]))
             }
             tileNodes[position.row][position.col] = nil
             displayTiles[position.row][position.col] = nil
@@ -408,7 +435,15 @@ final class GameScene: SKScene {
             }
         }
 
-        run(.wait(forDuration: clearDuration)) { [weak self] in
+        let n = step.cleared.count
+        if n > 0 {
+            centroid.x /= CGFloat(n)
+            centroid.y /= CGFloat(n)
+            if step.scoreGained > 0 { spawnScorePop(step.scoreGained, at: centroid) }
+            shakeBoard(intensity: min(CGFloat(n) * 1.7, 16))
+        }
+
+        run(.wait(forDuration: popLead + clearDuration)) { [weak self] in
             guard let self else { return }
             self.reconcile(to: step.boardAfter)
             self.pushHUD()
@@ -438,8 +473,8 @@ final class GameScene: SKScene {
                 let node = makeTileNode(for: tile)
                 let target = point(for: position)
                 node.position = CGPoint(x: target.x, y: target.y + CGFloat(holes - row) * tileSize)
-                addChild(node)
-                node.run(.move(to: target, duration: dropDuration))
+                worldNode.addChild(node)
+                node.run(.sequence([dropMove(to: target), landingSquash()]))
                 nextNodes[row][col] = node
             }
 
@@ -449,17 +484,20 @@ final class GameScene: SKScene {
                 let position = Position(row: finalRow, col: col)
                 guard let targetTile = board.tile(at: position) else { continue }
                 let target = point(for: position)
+                let fell = survivor.node.position.y - target.y > 1
                 if survivor.tile == targetTile {
-                    survivor.node.run(.move(to: target, duration: dropDuration))
+                    survivor.node.run(fell ? .sequence([dropMove(to: target), landingSquash()])
+                                           : dropMove(to: target))
                     nextNodes[finalRow][col] = survivor.node
                 } else {
                     // The tile changed in place (e.g. it became a special piece):
                     // swap in a fresh node, animating from the old position.
                     let replacement = makeTileNode(for: targetTile)
                     replacement.position = survivor.node.position
-                    addChild(replacement)
+                    worldNode.addChild(replacement)
                     survivor.node.removeFromParent()
-                    replacement.run(.move(to: target, duration: dropDuration))
+                    replacement.run(fell ? .sequence([dropMove(to: target), landingSquash()])
+                                         : dropMove(to: target))
                     nextNodes[finalRow][col] = replacement
                 }
             }
@@ -473,6 +511,104 @@ final class GameScene: SKScene {
         }
     }
 
+    // MARK: Juice / effects
+
+    /// A drop animation that eases in (accelerating, like gravity).
+    private func dropMove(to target: CGPoint) -> SKAction {
+        let move = SKAction.move(to: target, duration: dropDuration)
+        move.timingMode = .easeIn
+        return move
+    }
+
+    /// A quick squash-and-stretch as a tile lands.
+    private func landingSquash() -> SKAction {
+        .sequence([
+            .scaleX(to: 1.12, y: 0.86, duration: 0.06),
+            .scaleX(to: 1, y: 1, duration: 0.09),
+        ])
+    }
+
+    /// A soft radial-gradient dot used as the spark particle (generated once).
+    private lazy var sparkTexture: SKTexture = {
+        let d: CGFloat = 24
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: d, height: d))
+        let image = renderer.image { ctx in
+            let cg = ctx.cgContext
+            let colors = [UIColor.white.cgColor,
+                          UIColor.white.withAlphaComponent(0).cgColor] as CFArray
+            guard let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                        colors: colors, locations: [0, 1]) else { return }
+            let c = CGPoint(x: d / 2, y: d / 2)
+            cg.drawRadialGradient(grad, startCenter: c, startRadius: 0,
+                                  endCenter: c, endRadius: d / 2, options: [])
+        }
+        return SKTexture(image: image)
+    }()
+
+    /// Emits a short additive spark burst tinted to the cleared tile's colour.
+    private func spawnBurst(at point: CGPoint, color: SKColor) {
+        let emitter = SKEmitterNode()
+        emitter.particleTexture = sparkTexture
+        emitter.position = point
+        emitter.zPosition = 20
+        emitter.numParticlesToEmit = 16
+        emitter.particleBirthRate = 1800
+        emitter.particleLifetime = 0.5
+        emitter.particleLifetimeRange = 0.2
+        emitter.emissionAngleRange = .pi * 2
+        emitter.particleSpeed = tileSize * 2.4
+        emitter.particleSpeedRange = tileSize * 1.6
+        emitter.particleScale = 0.55
+        emitter.particleScaleRange = 0.3
+        emitter.particleScaleSpeed = -0.9
+        emitter.particleAlpha = 0.95
+        emitter.particleAlphaSpeed = -1.7
+        emitter.particleColor = color
+        emitter.particleColorBlendFactor = 1
+        emitter.particleBlendMode = .add
+        worldNode.addChild(emitter)
+        emitter.run(.sequence([.wait(forDuration: 0.8), .removeFromParent()]))
+    }
+
+    /// A floating "+N" that pops in, rises, and fades.
+    private func spawnScorePop(_ amount: Int, at point: CGPoint) {
+        let label = SKLabelNode(text: "+\(amount)")
+        label.fontName = "TitanOne-Regular"
+        label.fontSize = tileSize * 0.46
+        label.fontColor = SKColor(red: 1.0, green: 0.95, blue: 0.55, alpha: 1)
+        label.verticalAlignmentMode = .center
+        label.horizontalAlignmentMode = .center
+        label.position = point
+        label.zPosition = 30
+        label.setScale(0.3)
+        worldNode.addChild(label)
+        label.run(.sequence([
+            .group([.scale(to: 1, duration: 0.16),
+                    .moveBy(x: 0, y: tileSize * 0.5, duration: 0.5)]),
+            .group([.fadeOut(withDuration: 0.22),
+                    .moveBy(x: 0, y: tileSize * 0.35, duration: 0.22)]),
+            .removeFromParent(),
+        ]))
+    }
+
+    /// Nudges the whole board back and forth with decaying magnitude.
+    private func shakeBoard(intensity: CGFloat) {
+        guard intensity > 0 else { return }
+        let steps = 7
+        var actions: [SKAction] = []
+        for i in 0..<steps {
+            let damp = 1 - CGFloat(i) / CGFloat(steps)
+            let mag = intensity * damp
+            let dx = (i % 2 == 0 ? mag : -mag)
+            let dy = (i % 2 == 0 ? -mag : mag) * 0.5
+            let move = SKAction.move(to: CGPoint(x: dx, y: dy), duration: 0.035)
+            move.timingMode = .easeOut
+            actions.append(move)
+        }
+        actions.append(.move(to: .zero, duration: 0.04))
+        worldNode.run(.sequence(actions), withKey: "shake")
+    }
+
     // MARK: HUD & finish
 
     private func pushHUD() {
@@ -481,7 +617,7 @@ final class GameScene: SKScene {
             switch goal {
             case let .collect(type, count):
                 let current = min(session.collected[type, default: 0], count)
-                goals.append(GoalChip(symbol: TileAppearance.glyph(for: type), current: current, target: count))
+                goals.append(GoalChip(symbol: TileAppearance.assetName(for: type), current: current, target: count))
             case .clearIce:
                 let total = config.ice.count
                 goals.append(GoalChip(symbol: "🧊", current: total - session.iceRemaining.count, target: total))
@@ -503,6 +639,7 @@ final class GameScene: SKScene {
         isFinished = true
         let didWin = session.status == .won
         AudioManager.shared.play(didWin ? .win : .lose)
+        HapticManager.shared.play(didWin ? .win : .lose)
         onFinish?(LevelFinish(didWin: didWin, stars: didWin ? max(1, session.stars) : 0, score: session.score))
     }
 }

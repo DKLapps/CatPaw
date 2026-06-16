@@ -5,6 +5,7 @@ import SwiftUI
 struct TopBarView: View {
     @ObservedObject var store: ProgressStore
     var onShop: () -> Void = {}
+    var onSettings: () -> Void = {}
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -13,8 +14,20 @@ struct TopBarView: View {
                 livesChip
                 chip(icon: "icon_gem", text: "\(store.progress.wallet.gems)", plus: true)
                 Spacer()
+                settingsButton
             }
         }
+    }
+
+    private var settingsButton: some View {
+        Button(action: onSettings) {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(.white)
+                .padding(9)
+                .background(.black.opacity(0.18), in: Circle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var livesChip: some View {
@@ -25,7 +38,7 @@ struct TopBarView: View {
             Text("\(lives)")
                 .font(Theme.titan(15)).foregroundStyle(.white)
             Text(full ? "Full" : timeString(store.timeUntilNextLife))
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(Theme.titan(11))
                 .foregroundStyle(.white.opacity(0.85)).monospacedDigit()
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

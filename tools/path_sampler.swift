@@ -19,7 +19,8 @@ func isPath(_ x: Int, _ y: Int) -> Bool {
     return mn > 150 && (mx - mn) < 70 && r >= g - 20 && g >= b - 10
 }
 
-let yFracs: [Double] = [0.88, 0.78, 0.67, 0.55, 0.44, 0.34]
+// 10 levels; y values skip the river gap (≈0.56–0.63) and put two nodes on the bridge.
+let yFracs: [Double] = [0.875, 0.80, 0.72, 0.645, 0.52, 0.45, 0.39, 0.32, 0.255, 0.205]
 for yf in yFracs {
     let y = Int(yf * Double(h))
     var bestStart = 0, bestLen = 0, curStart = 0, curLen = 0

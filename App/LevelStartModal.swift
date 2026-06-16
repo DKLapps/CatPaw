@@ -35,9 +35,9 @@ struct LevelStartModal: View {
                 HStack(spacing: 12) {
                     ForEach(Array(goalChips.enumerated()), id: \.offset) { _, chip in
                         VStack(spacing: 4) {
-                            Text(chip.symbol).font(.system(size: 34))
+                            SymbolIcon(symbol: chip.symbol, size: 40)
                             Text("\(chip.count)")
-                                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                                .font(Theme.titan(16))
                                 .foregroundStyle(.white)
                         }
                         .frame(width: 72, height: 84)
@@ -56,6 +56,7 @@ struct LevelStartModal: View {
                 }
 
                 Button {
+                    HapticManager.shared.play(.button)
                     onPlay(Array(selected))
                 } label: {
                     Text(canPlay ? "PLAY" : "NO LIVES")
@@ -74,12 +75,8 @@ struct LevelStartModal: View {
             .background(Theme.purple, in: RoundedRectangle(cornerRadius: 28))
             .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.purpleBorder, lineWidth: 6))
             .overlay(alignment: .topTrailing) {
-                Button(action: onClose) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(.white, Color(red: 0.90, green: 0.20, blue: 0.40))
-                }
-                .offset(x: 6, y: -6)
+                CloseButton(action: onClose)
+                    .offset(x: 6, y: -6)
             }
             .padding(.horizontal, 28)
         }
@@ -90,23 +87,24 @@ struct LevelStartModal: View {
         let isSelected = selected.contains(boost)
         return Button {
             guard owned > 0 else { return }
+            HapticManager.shared.play(.button)
             if isSelected { selected.remove(boost) } else { selected.insert(boost) }
         } label: {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(Color(red: 0.96, green: 0.82, blue: 0.45).opacity(owned > 0 ? 1 : 0.4))
+                    .fill(Theme.boosterSlot.opacity(owned > 0 ? 1 : 0.4))
                     .frame(width: 64, height: 64)
                     .overlay(Text(symbol(boost)).font(.system(size: 28)))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14)
-                            .stroke(Color(red: 0.40, green: 0.85, blue: 0.30), lineWidth: isSelected ? 4 : 0)
+                            .stroke(Theme.selectGreen, lineWidth: isSelected ? 4 : 0)
                     )
                 if owned > 0 {
                     Text("\(owned)")
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .font(Theme.titan(11))
                         .foregroundStyle(.white)
                         .padding(4)
-                        .background(Color(red: 0.90, green: 0.20, blue: 0.40), in: Circle())
+                        .background(Theme.badge, in: Circle())
                         .offset(x: 6, y: -6)
                 } else {
                     Image(systemName: "lock.fill")
@@ -134,7 +132,7 @@ struct LevelStartModal: View {
         config.goals.map { goal in
             switch goal {
             case let .collect(type, count):
-                return GoalDisplay(symbol: TileAppearance.glyph(for: type), count: count)
+                return GoalDisplay(symbol: TileAppearance.assetName(for: type), count: count)
             case .clearIce:
                 return GoalDisplay(symbol: "🧊", count: config.ice.count)
             }

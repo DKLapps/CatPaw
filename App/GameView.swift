@@ -107,20 +107,14 @@ private struct GameHeader: View {
     var body: some View {
         VStack {
             HStack(alignment: .top) {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(10)
-                        .background(.white.opacity(0.18), in: Circle())
-                }
+                CloseButton(action: onClose)
                 Spacer()
                 HStack(spacing: 8) {
                     ForEach(ui.hud.goals) { goal in
                         HStack(spacing: 4) {
-                            Text(goal.symbol)
+                            SymbolIcon(symbol: goal.symbol, size: 22)
                             Text(goal.isDone ? "✓" : "\(goal.current)/\(goal.target)")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(Theme.titan(13))
                                 .foregroundStyle(goal.isDone ? .green : .white)
                         }
                         .padding(.horizontal, 8).padding(.vertical, 6)
@@ -131,7 +125,7 @@ private struct GameHeader: View {
                 HStack(spacing: 5) {
                     Text(ui.hud.isTimed ? "⏱" : "👟")
                     Text(ui.hud.isTimed ? timeString(ui.hud.timeRemaining) : "\(ui.hud.movesRemaining)")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(Theme.titan(15))
                         .monospacedDigit().foregroundStyle(.white)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
@@ -159,8 +153,10 @@ private struct BoosterBar: View {
         VStack {
             Spacer()
             HStack(spacing: 18) {
-                button(symbol: "🔨", count: store.boosterCount(.hammer), action: onHammer)
-                button(symbol: "🔀", count: store.boosterCount(.shuffle), action: onShuffle)
+                button(symbol: "🔨", count: store.boosterCount(.hammer),
+                       action: { HapticManager.shared.play(.button); onHammer() })
+                button(symbol: "🔀", count: store.boosterCount(.shuffle),
+                       action: { HapticManager.shared.play(.button); onShuffle() })
             }
             .padding(.bottom, 28)
         }
@@ -170,14 +166,14 @@ private struct BoosterBar: View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(Color(red: 0.96, green: 0.82, blue: 0.45).opacity(count > 0 ? 1 : 0.4))
+                    .fill(Theme.boosterSlot.opacity(count > 0 ? 1 : 0.4))
                     .frame(width: 64, height: 64)
                     .overlay(Text(symbol).font(.system(size: 30)))
                 Text("\(count)")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(Theme.titan(12))
                     .foregroundStyle(.white)
                     .padding(5)
-                    .background(Color(red: 0.90, green: 0.20, blue: 0.40), in: Circle())
+                    .background(Theme.badge, in: Circle())
                     .offset(x: 8, y: -8)
             }
         }
@@ -233,7 +229,7 @@ private struct ResultModal: View {
                 }
 
                 VStack(spacing: 4) {
-                    Text("Your score").font(.system(size: 15, design: .rounded)).foregroundStyle(.white.opacity(0.8))
+                    Text("Your score").font(Theme.titan(13)).foregroundStyle(.white.opacity(0.8))
                     Text("\(finish.score)")
                         .font(Theme.titan(30))
                         .foregroundStyle(.yellow)
