@@ -28,14 +28,13 @@ struct RoomView: View {
             decorateButton
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(.trailing, Theme.Spacing.lg)
-                .padding(.bottom, 120)   // clear the tab bar
+                .padding(.bottom, 110)   // clear the overlaid tab bar
 
             if showSettings {
                 SettingsView(store: store, onClose: { showSettings = false })
                     .transition(.opacity)
             }
         }
-        .ignoresSafeArea(edges: .bottom)
         .animation(.snappy, value: showSettings)
         .fullScreenCover(isPresented: $showEditor) {
             DecorationEditorView(store: store, onClose: { showEditor = false })
