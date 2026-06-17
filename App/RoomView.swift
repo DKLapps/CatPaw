@@ -7,10 +7,11 @@ struct RoomView: View {
     var onShop: () -> Void = {}
     var onChooseCat: () -> Void = {}
 
+    @State private var showEditor = false
+
     var body: some View {
         ZStack(alignment: .top) {
-            roomLayers
-            cat
+            RoomCanvasView(store: store)
             VStack(spacing: Theme.Spacing.md) {
                 TopBarView(store: store, onShop: onShop)
                     .padding(.horizontal, Theme.Spacing.lg)
@@ -18,39 +19,25 @@ struct RoomView: View {
                 characterCard
                     .padding(.horizontal, Theme.Spacing.lg)
                 Spacer()
+                decorateButton
+                    .padding(.bottom, 120)   // clear the tab bar
             }
         }
         .ignoresSafeArea(edges: .bottom)
-    }
-
-    /// Background room then props, ordered by z-layer.
-    private var roomLayers: some View {
-        ZStack {
-            ForEach(orderedDecorations, id: \.id) { deco in
-                Image(deco.assetName)
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
-            }
+        .fullScreenCover(isPresented: $showEditor) {
+            DecorationEditorView(store: store, onClose: { showEditor = false })
         }
     }
 
-    private var orderedDecorations: [DecorationItem] {
-        DecorationCategory.allCases
-            .compactMap { store.equippedDecoration($0) }
-            .sorted { $0.layer < $1.layer }
-    }
-
-    private var cat: some View {
-        VStack {
-            Spacer()
-            Image(store.activeCat.assetName)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 360)
-                .padding(.bottom, 90)   // sit above the tab bar; tune via screenshot
+    private var decorateButton: some View {
+        Button {
+            AudioManager.shared.play(.button); HapticManager.shared.play(.button)
+            showEditor = true
+        } label: {
+            Label("Decorate", systemImage: "paintbrush.pointed.fill")
+                .font(Theme.TextStyle.callout)
         }
-        .ignoresSafeArea()
+        .buttonStyle(.secondary(.medium))
     }
 
     /// "Peach · Lvl 1 · 0/20" — display-only for now (XP logic is future work).
