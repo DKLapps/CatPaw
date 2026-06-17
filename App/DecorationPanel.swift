@@ -31,7 +31,7 @@ struct DecorationPanel: View {
                     category = cat
                 } label: {
                     Text(label(cat))
-                        .font(Theme.TextStyle.caption)
+                        .font(Theme.TextStyle.body)
                         .foregroundStyle(category == cat ? Theme.purple : Theme.textPrimary)
                         .padding(.vertical, Theme.Spacing.xs)
                         .frame(maxWidth: .infinity)
@@ -54,7 +54,7 @@ struct DecorationPanel: View {
                     thumbnail(item)
                 }
             }
-            .padding(.horizontal, Theme.Spacing.xs)
+            .padding(Theme.Spacing.md)
         }
     }
 
@@ -76,8 +76,8 @@ struct DecorationPanel: View {
                             .stroke(isOff ? Theme.selectGreen : .clear, lineWidth: Theme.Stroke.select)
                     )
                 Text("None")
-                    .font(Theme.TextStyle.footnote)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(Theme.TextStyle.body)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .buttonStyle(.plain)
@@ -112,9 +112,9 @@ struct DecorationPanel: View {
                         }
                     }
                 Text(priceLabel(item, owned: owned))
-                    .font(Theme.TextStyle.footnote)
-                    .foregroundStyle(owned ? Theme.textSecondary
-                                     : (affordable ? Theme.highlight : Theme.textMuted))
+                    .font(Theme.TextStyle.body)
+                    .foregroundStyle(owned ? Theme.textPrimary
+                                     : (affordable ? Theme.highlight : Theme.textPrimary))
             }
             // Locked items keep full opacity — the lock badge alone signals locked.
         }
