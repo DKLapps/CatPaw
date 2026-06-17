@@ -78,7 +78,11 @@ Randomness and time are always injected, never ambient:
   star thresholds. `LevelSession` tracks one play-through (goal progress, limit, win/lose,
   stars). `PlayerProgress` is the Codable save (wallet, lives, per-level stars, unlocks,
   boosters); `ProgressStore` (app) persists it to `Documents/progress.json` and owns the clock.
-- `RootView` is the navigation switch (splash → map → start modal → board; shop overlay).
+- `RootView` switches splash → `MainTabView` (home hub: a custom `TabBar` over `RoomView`/`LevelMapView` +
+  stub tabs) → start modal → board; shop overlay. The room hosts `CatSelectView` and an in-place decorate mode
+  (`DecorationPanel`, gated by an `isDecorating` binding shared with `MainTabView` so the tab bar hides).
+- Cosmetics live in `Catalog` (GameCore: cats + decorations, `UnlockRule` = `.default`/`.price`/`.stars`);
+  `PlayerProgress` tracks the active/unlocked cat and unlocked + equipped decorations (one slot per `DecorationCategory`).
 
 ### SwiftUI ⇄ SpriteKit isolation gotcha
 
@@ -91,11 +95,17 @@ Conversely, to *intentionally* reset the board (replay/retry), reassigning the `
 is NOT enough — `SpriteView` won't re-present a new scene on a value change. Also bump a
 `.id(sceneID)` on the `SpriteView` to force it to recreate and present the fresh scene.
 
+The board sits over a per-level SwiftUI `Image("level_bg{1…3}")` (cycled by level index) behind the
+`SpriteView([.allowsTransparency])`; `GameScene.backgroundColor` must stay `.clear` or it hides that image.
+
 ## Conventions
 
 - **GameCore is TDD-first.** Write the failing test, then the code. Anything in GameCore must
   have tests (Swift Testing, `@Test`/`#expect`). The app layer (SpriteKit/SwiftUI rendering)
   is verified by building + simulator screenshots, not unit tests.
+- **GameCore gotchas:** `#expect` can't wrap a `mutating` call — bind first (`let ok = p.unlock(…); #expect(ok)`).
+  Keep `PlayerProgress` saves backward-compatible: decode new fields with `decodeIfPresent` + `Catalog` defaults
+  (old `progress.json` must still load). `[Int:Int]`/enum-keyed dicts encode as JSON objects (`{}`), not arrays.
 - After adding any file or resource under `App/` or `GameCore/`, **regenerate the project**
   before building (XcodeGen). Adding a folder to `App/` auto-bundles it (e.g. `App/Audio/*.mp3`,
   `App/Fonts/*.ttf`, `App/Levels/*.json`).
@@ -115,6 +125,13 @@ is NOT enough — `SpriteView` won't re-present a new scene on a value change. A
   constants and `SKColor`s (it's the board renderer, not part of the SwiftUI token system).
 - **Don't name nested `Theme` types after SwiftUI types** (`Font`, `Text`, `Color`): they shadow the
   real type and break inference (that's why the font scale is `Theme.TextStyle`, not `Theme.Font`).
+- **Locked/non-interactive content: use `.allowsHitTesting(false)`, not `.disabled()`** — `.disabled()`
+  auto-dims button content even with `.buttonStyle(.plain)`. Locked items (decor variants, level nodes)
+  show a lock badge only, at full color/opacity — no `.opacity`/`.saturation` dimming.
+- **Full-bleed screen background: `.background { <Color-based view>.ignoresSafeArea() }` on safe-area-bounded
+  content** — a greedy `ignoresSafeArea` *sibling* in a `ZStack` pushes the HUD and the shared `MainTabView`
+  tab bar out of the safe area, so they jump when switching tabs. Base the bleed on a flexible `Color` (see
+  `RoomCanvasView`) so it fills cleanly behind the tab bar.
 - `AudioManager`/`HapticManager` are `@MainActor` `ObservableObject` singletons persisting flags
   to `UserDefaults`, toggled in `SettingsView`; play feedback alongside each other at event sites.
 
