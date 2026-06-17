@@ -102,8 +102,7 @@ struct LevelMapView: View {
                 Image("node_platform")
                     .resizable().scaledToFit()
                     .frame(width: nodeSize * 1.5)
-                    .saturation(unlocked ? 1 : 0.15)
-                    .opacity(unlocked ? 1 : 0.85)
+                    // Locked nodes keep full color/opacity — the lock badge signals locked.
 
                 if completed {
                     StarRow(filled: store.progress.stars(for: level),

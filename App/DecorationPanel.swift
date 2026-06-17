@@ -116,7 +116,7 @@ struct DecorationPanel: View {
                     .foregroundStyle(owned ? Theme.textSecondary
                                      : (affordable ? Theme.highlight : Theme.textMuted))
             }
-            .opacity(owned || affordable ? 1 : Theme.Opacity.disabled)
+            // Locked items keep full opacity — the lock badge alone signals locked.
         }
         .buttonStyle(.plain)
         .disabled(!owned && !affordable)
