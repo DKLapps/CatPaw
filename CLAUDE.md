@@ -20,13 +20,16 @@ cd GameCore && swift test --filter "detects a vertical run of three"   # one tes
 # Build the app for the simulator
 xcodebuild -project CatPaw.xcodeproj -scheme CatPaw -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' -configuration Debug build
+
+# NOTE: the Bash working directory persists between calls — after `cd GameCore`, later
+# xcodebuild/xcodegen calls still run from GameCore/. Use absolute paths or cd back to repo root.
 ```
 
 To visually verify a specific screen on the simulator, temporarily change the initial
 value of `RootView.screen` (`.splash` / `.map` / `.shop` / `.playing(levelIndex:)`), then
 **uninstall + install** before launching — `simctl launch` alone re-foregrounds a stale
 instance and shows the old screen. Always revert `RootView.screen` to `.splash` afterward.
-The bundle id is `com.catpaw.app` (install/launch/`io screenshot` via `simctl`). The map is a
+The bundle id is `com.dakacom.catpaw` (install/launch/`io screenshot` via `simctl`). The map is a
 tall scroll view: temporarily flip `LevelMapView.defaultScrollAnchor(.top/.bottom)` to capture
 its top (castle) vs bottom (START) in a static screenshot.
 
@@ -78,6 +81,10 @@ HUD updates fire every cascade step. In `GameView`, HUD/result state lives in a 
 `SpriteView` is never re-evaluated and the scene is never re-presented (re-presentation would
 reset the board). Keep that isolation when touching `GameView`.
 
+Conversely, to *intentionally* reset the board (replay/retry), reassigning the `scene` `@State`
+is NOT enough — `SpriteView` won't re-present a new scene on a value change. Also bump a
+`.id(sceneID)` on the `SpriteView` to force it to recreate and present the fresh scene.
+
 ## Conventions
 
 - **GameCore is TDD-first.** Write the failing test, then the code. Anything in GameCore must
@@ -86,17 +93,22 @@ reset the board). Keep that isolation when touching `GameView`.
 - After adding any file or resource under `App/` or `GameCore/`, **regenerate the project**
   before building (XcodeGen). Adding a folder to `App/` auto-bundles it (e.g. `App/Audio/*.mp3`,
   `App/Fonts/*.ttf`, `App/Levels/*.json`).
-- **Design system lives in `App/Components/`.** `Theme.swift` is the token foundation — colors,
-  `Theme.titan(_:)` font, gradients (`screenGradient`, `playGradient`), and layout tokens
-  (`Theme.Spacing/Radius/Stroke`, translucent `surface`/`surfaceStrong`/`chipDark`/`scrim`). Build
-  screens from the components, not raw values: `PrimaryButtonStyle`/`SecondaryButtonStyle`
-  (`.buttonStyle(.primary(.large))`, `.secondary(fullWidth:)`), `ModalCard`, `ScreenBackground`,
-  `BoosterSlot`, `StarRow`, `SymbolIcon`, `CloseButton`, and the `.pillChip(_:)` / `.surfaceCard()`
-  modifiers. Titan One is registered at runtime in `CatPawApp.init` via `FontRegistrar` (no Info.plist
-  UIAppFonts). Each component has a `#Preview`; screens have previews using `ProgressStore()` + sample
-  `LevelConfig`.
-- **All on-screen text uses `Theme.titan`** (Titan One); `.font(.system…)` is reserved for SF
-  Symbols and emoji glyphs only.
+- **Design system lives in `App/Components/`.** `Theme.swift` is the token foundation — no raw
+  values in screens. Tokens: colors (`mapGreen`; text `textPrimary`/`textSecondary`/`textMuted`/
+  `textShadow`; accents `success`/`highlight`; surfaces `surface`/`surfaceStrong`/`chipDark`/`scrim`),
+  gradients (`screenGradient`, `playGradient`), layout (`Theme.Spacing` xs–xxl on a 4/8/12/16/24/32
+  scale, `Theme.Radius`, `Theme.Stroke`, `Theme.Opacity.disabled`), and the `Theme.TextStyle.*` font
+  scale (display→footnote, all Titan One — use these, not `Theme.titan(<raw>)`). Build screens from the
+  components: `PrimaryButtonStyle`/`SecondaryButtonStyle` (`.buttonStyle(.primary(.large))`,
+  `.secondary(fullWidth:)`), `ModalCard`, `ScreenBackground`, `BoosterSlot`, `StarRow`, `SymbolIcon`,
+  `CloseButton`, and the `.pillChip(_:)` / `.surfaceCard()` modifiers. Titan One is registered at
+  runtime in `CatPawApp.init` via `FontRegistrar`. Each component has a `#Preview`; screens have
+  previews using `ProgressStore()` + sample `LevelConfig`.
+- **All on-screen text uses a `Theme.TextStyle.*` token** (Titan One); `.font(.system…)` is reserved
+  for SF Symbols and emoji glyphs only. Note: the `GameScene` SpriteKit layer keeps its own animation
+  constants and `SKColor`s (it's the board renderer, not part of the SwiftUI token system).
+- **Don't name nested `Theme` types after SwiftUI types** (`Font`, `Text`, `Color`): they shadow the
+  real type and break inference (that's why the font scale is `Theme.TextStyle`, not `Theme.Font`).
 - `AudioManager`/`HapticManager` are `@MainActor` `ObservableObject` singletons persisting flags
   to `UserDefaults`, toggled in `SettingsView`; play feedback alongside each other at event sites.
 

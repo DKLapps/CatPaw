@@ -20,9 +20,9 @@ struct CatSelectView: View {
                 header
                 Spacer()
                 carousel
-                Spacer()
                 nameRibbon
                 perkLine
+                Spacer()
                 actionButton
                 Spacer().frame(height: Theme.Spacing.xxl)
             }
@@ -49,9 +49,9 @@ struct CatSelectView: View {
             arrow("chevron.left") { step(-1) }
             Spacer()
             Image(cat.assetName).resizable().scaledToFit()
-                .frame(maxHeight: 300)
+                .frame(maxHeight: 360)
                 .id(cat.id)
-                .transition(.opacity)
+                .transition(.slide)
             Spacer()
             arrow("chevron.right") { step(1) }
         }
@@ -77,7 +77,7 @@ struct CatSelectView: View {
 
     private var perkLine: some View {
         Text(perkText)
-            .font(Theme.TextStyle.caption)
+            .font(Theme.TextStyle.body)
             .foregroundStyle(Theme.highlight)
             .multilineTextAlignment(.center)
     }
