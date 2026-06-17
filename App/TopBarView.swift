@@ -9,11 +9,11 @@ struct TopBarView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            HStack(spacing: Theme.Spacing.md) {
-                chip(icon: "icon_coin", text: "\(store.progress.wallet.coins)", plus: true)
+            HStack(spacing: Theme.Spacing.sm) {
+                chip(icon: "icon_coin", text: Self.short(store.progress.wallet.coins), plus: true)
                 livesChip
-                chip(icon: "icon_gem", text: "\(store.progress.wallet.gems)", plus: true)
-                Spacer()
+                chip(icon: "icon_gem", text: Self.short(store.progress.wallet.gems), plus: true)
+                Spacer(minLength: Theme.Spacing.xs)
                 settingsButton
             }
         }
@@ -40,6 +40,7 @@ struct TopBarView: View {
             Text(full ? "Full" : timeString(store.timeUntilNextLife))
                 .font(Theme.TextStyle.footnote)
                 .foregroundStyle(Theme.textSecondary).monospacedDigit()
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
         .pillChip(.dark)
     }
@@ -49,6 +50,7 @@ struct TopBarView: View {
             HStack(spacing: Theme.Spacing.xs) {
                 Image(icon).resizable().scaledToFit().frame(width: 26, height: 26)
                 Text(text).font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 if plus {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 16))
@@ -64,6 +66,14 @@ struct TopBarView: View {
     private func timeString(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded()))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// Compact currency label so big balances don't blow out the bar:
+    /// 999 → "999", 12_300 → "12.3k", 9_900_000 → "9.9M".
+    static func short(_ n: Int) -> String {
+        if n < 1_000 { return "\(n)" }
+        if n < 1_000_000 { return String(format: "%.1fk", floor(Double(n) / 100) / 10) }
+        return String(format: "%.1fM", floor(Double(n) / 100_000) / 10)
     }
 }
 
