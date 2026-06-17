@@ -5,6 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject private var audio = AudioManager.shared
     @ObservedObject private var haptics = HapticManager.shared
+    /// Optional — when provided, a debug "Unlock all" button is shown.
+    var store: ProgressStore? = nil
     var onClose: () -> Void
 
     var body: some View {
@@ -16,6 +18,15 @@ struct SettingsView: View {
             toggleRow(title: "Music", symbol: "music.note", isOn: $audio.musicEnabled)
             toggleRow(title: "Sound", symbol: "speaker.wave.2.fill", isOn: $audio.soundEnabled)
             toggleRow(title: "Haptics", symbol: "hand.tap.fill", isOn: $haptics.enabled)
+
+            if let store {
+                Button("DEBUG: UNLOCK ALL") {
+                    AudioManager.shared.play(.button)
+                    HapticManager.shared.play(.button)
+                    store.debugUnlockAll()
+                }
+                .buttonStyle(.secondary(.medium, fullWidth: true))
+            }
 
             Button("DONE") {
                 AudioManager.shared.play(.button)

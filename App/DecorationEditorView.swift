@@ -13,21 +13,11 @@ struct DecorationEditorView: View {
         ZStack(alignment: .bottom) {
             RoomCanvasView(store: store)
                 .ignoresSafeArea()
-            topBar
+            // Top bar (lives/currency) is intentionally hidden in decorate mode.
+            CloseButton(action: onClose)
+                .padding(Theme.Spacing.lg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             panel
-        }
-    }
-
-    private var topBar: some View {
-        HStack {
-            TopBarView(store: store)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.top, Theme.Spacing.sm)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .overlay(alignment: .topTrailing) {
-            CloseButton(action: onClose).padding(Theme.Spacing.lg)
         }
     }
 
@@ -69,12 +59,41 @@ struct DecorationEditorView: View {
     private var variantRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Theme.Spacing.md) {
+                // Props can be turned off; the room background is mandatory.
+                if category != .room {
+                    noneCell
+                }
                 ForEach(store.catalog.variants(for: category)) { item in
                     thumbnail(item)
                 }
             }
             .padding(.horizontal, Theme.Spacing.xs)
         }
+    }
+
+    /// "Off" cell for prop categories — clears the slot.
+    private var noneCell: some View {
+        let isOff = store.progress.equippedDecorations[category] == nil
+        return Button {
+            AudioManager.shared.play(.button); HapticManager.shared.play(.button)
+            store.unequipDecoration(category)
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "nosign")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 72, height: 72)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sm))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.sm)
+                            .stroke(isOff ? Theme.selectGreen : .clear, lineWidth: Theme.Stroke.select)
+                    )
+                Text("None")
+                    .font(Theme.TextStyle.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private func thumbnail(_ item: DecorationItem) -> some View {
@@ -85,7 +104,7 @@ struct DecorationEditorView: View {
             tap(item, owned: owned, affordable: affordable)
         } label: {
             VStack(spacing: 4) {
-                Image(item.assetName)
+                Image(item.thumbnail)
                     .resizable().scaledToFit()
                     .frame(width: 72, height: 72)
                     .padding(6)

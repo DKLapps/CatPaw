@@ -42,7 +42,7 @@ struct LevelMapView: View {
             .padding(.top, Theme.Spacing.sm)
 
             if showSettings {
-                SettingsView(onClose: { showSettings = false })
+                SettingsView(store: store, onClose: { showSettings = false })
                     .transition(.opacity)
             }
         }

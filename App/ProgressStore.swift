@@ -134,6 +134,22 @@ final class ProgressStore: ObservableObject {
         return ok
     }
 
+    @discardableResult
+    func unequipDecoration(_ category: DecorationCategory) -> Bool {
+        let ok = progress.unequip(category: category)
+        if ok { save() }
+        return ok
+    }
+
+    /// DEBUG: unlocks every cat and decoration (no charge) and tops up currency.
+    func debugUnlockAll() {
+        for cat in catalog.cats { progress.unlockedCats.insert(cat.id) }
+        for d in catalog.decorations { progress.unlockedDecorations.insert(d.id) }
+        progress.wallet.earn(coins: 99_999)
+        progress.wallet.earn(gems: 9_999)
+        save()
+    }
+
     /// Re-reads the saved file (the "Restore Progress" action).
     func restore() {
         if let data = try? Data(contentsOf: fileURL),

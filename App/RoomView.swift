@@ -8,22 +8,35 @@ struct RoomView: View {
     var onChooseCat: () -> Void = {}
 
     @State private var showEditor = false
+    @State private var showSettings = false
 
     var body: some View {
         ZStack(alignment: .top) {
             RoomCanvasView(store: store)
             VStack(spacing: Theme.Spacing.md) {
-                TopBarView(store: store, onShop: onShop)
+                TopBarView(
+                    store: store,
+                    onShop: onShop,
+                    onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
+                )
                     .padding(.horizontal, Theme.Spacing.lg)
                     .padding(.top, Theme.Spacing.sm)
                 characterCard
                     .padding(.horizontal, Theme.Spacing.lg)
                 Spacer()
-                decorateButton
-                    .padding(.bottom, 120)   // clear the tab bar
+            }
+            decorateButton
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, Theme.Spacing.lg)
+                .padding(.bottom, 120)   // clear the tab bar
+
+            if showSettings {
+                SettingsView(store: store, onClose: { showSettings = false })
+                    .transition(.opacity)
             }
         }
         .ignoresSafeArea(edges: .bottom)
+        .animation(.snappy, value: showSettings)
         .fullScreenCover(isPresented: $showEditor) {
             DecorationEditorView(store: store, onClose: { showEditor = false })
         }
@@ -34,10 +47,12 @@ struct RoomView: View {
             AudioManager.shared.play(.button); HapticManager.shared.play(.button)
             showEditor = true
         } label: {
-            Label("Decorate", systemImage: "paintbrush.pointed.fill")
-                .font(Theme.TextStyle.callout)
+            Image("btn_decor")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 76)
         }
-        .buttonStyle(.secondary(.medium))
+        .buttonStyle(.plain)
     }
 
     /// "Peach · Lvl 1 · 0/20" — display-only for now (XP logic is future work).
