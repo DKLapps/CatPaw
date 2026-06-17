@@ -100,7 +100,7 @@ struct RoomView: View {
         ZStack {
             Circle().fill(LinearGradient(colors: [Theme.goalBox, Theme.avatarRingBottom],
                                          startPoint: .top, endPoint: .bottom))
-            Image(store.activeCat.assetName)
+            Image(store.activeCat.avatar)
                 .resizable().scaledToFill()
                 .frame(width: 60, height: 60)
                 .clipShape(Circle())

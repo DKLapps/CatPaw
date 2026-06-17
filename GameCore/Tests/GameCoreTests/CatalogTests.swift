@@ -100,3 +100,12 @@ import Foundation
         #expect(Catalog.standard.decoration(id: "room_purple")?.thumbnail == "room_purple")
     }
 }
+
+@Suite struct CatAvatarTests {
+    @Test("cats expose a portrait avatar; falls back to the body image")
+    func avatars() {
+        #expect(Catalog.standard.cat(id: "peach")?.avatar == "avatar_peach")
+        let plain = Cat(id: "x", name: "X", assetName: "cat_x", perk: .coins(0), unlock: .default)
+        #expect(plain.avatar == "cat_x")
+    }
+}

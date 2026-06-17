@@ -22,13 +22,20 @@ public struct Cat: Identifiable, Equatable, Sendable {
     public let id: String
     public let name: String
     public let assetName: String
+    /// Optional cropped portrait for avatars; falls back to `assetName`.
+    public let avatarName: String?
     public let perk: CatPerk
     public let unlock: UnlockRule
 
-    public init(id: String, name: String, assetName: String, perk: CatPerk, unlock: UnlockRule) {
+    public init(id: String, name: String, assetName: String, avatarName: String? = nil,
+                perk: CatPerk, unlock: UnlockRule) {
         self.id = id; self.name = name; self.assetName = assetName
-        self.perk = perk; self.unlock = unlock
+        self.avatarName = avatarName; self.perk = perk; self.unlock = unlock
     }
+
+    /// Image to show in a small avatar circle (a portrait if provided,
+    /// otherwise the full-body image).
+    public var avatar: String { avatarName ?? assetName }
 }
 
 /// Which slot a decoration occupies. `.room` is the mandatory full background;
@@ -91,11 +98,11 @@ public struct Catalog: Sendable {
     public static let standard = Catalog(
         cats: [
             Cat(id: "peach",  name: "PEACH",  assetName: "cat_peach",
-                perk: .coins(50), unlock: .default),
+                avatarName: "avatar_peach", perk: .coins(50), unlock: .default),
             Cat(id: "snowy",  name: "SNOWY",  assetName: "cat_snowy",
-                perk: .gems(1),   unlock: .price(coins: 500, gems: 0)),
+                avatarName: "avatar_snowy", perk: .gems(1),   unlock: .price(coins: 500, gems: 0)),
             Cat(id: "shadow", name: "SHADOW", assetName: "cat_shadow",
-                perk: .lives(1),  unlock: .stars(10)),
+                avatarName: "avatar_shadow", perk: .lives(1),  unlock: .stars(10)),
         ],
         decorations: [
             DecorationItem(id: "room_purple", category: .room, layer: 0,
