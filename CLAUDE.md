@@ -4,6 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 CatPaw is a native iOS match-3 game ("CAT PAW's") — SwiftUI + SpriteKit, no third-party game engine.
 
+## Workflow
+
+**Work directly on `main`. Do NOT create feature branches.** Commit all changes straight to
+`main` (this overrides the default "branch before committing" behavior — the user has explicitly
+opted out of branches for this repo).
+
 ## Commands
 
 ```sh
