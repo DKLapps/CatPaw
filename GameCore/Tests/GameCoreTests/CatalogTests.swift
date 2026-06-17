@@ -76,3 +76,18 @@ import Foundation
         #expect(rooms == ["room_purple", "room_blue", "room_green"])
     }
 }
+
+@Suite struct CatalogVariantsTests {
+    @Test("variants(for:) returns only that category, preserving catalog order")
+    func variantsFiltered() {
+        let rooms = Catalog.standard.variants(for: .room).map(\.id)
+        #expect(rooms == ["room_purple", "room_blue", "room_green"])
+        let chairs = Catalog.standard.variants(for: .chair).map(\.id)
+        #expect(chairs == ["deco_chair1"])
+    }
+
+    @Test("editable categories cover all slots in display order")
+    func editableCategories() {
+        #expect(Catalog.editableCategories == [.room, .picture, .chair, .carpet])
+    }
+}

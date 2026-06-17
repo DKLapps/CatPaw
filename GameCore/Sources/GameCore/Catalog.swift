@@ -74,6 +74,14 @@ public struct Catalog: Sendable {
         defaultEquipped[category]
     }
 
+    /// Decorations in `category`, in catalog order.
+    public func variants(for category: DecorationCategory) -> [DecorationItem] {
+        decorations.filter { $0.category == category }
+    }
+
+    /// Categories shown as editor tabs, in display order.
+    public static let editableCategories: [DecorationCategory] = DecorationCategory.allCases
+
     public static let standard = Catalog(
         cats: [
             Cat(id: "peach",  name: "PEACH",  assetName: "cat_peach",

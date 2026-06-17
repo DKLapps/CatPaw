@@ -95,6 +95,7 @@ final class ProgressStore: ObservableObject {
     var activeCat: Cat { catalog.cat(id: progress.activeCatId) ?? catalog.cats[0] }
 
     func isCatUnlocked(_ id: String) -> Bool { progress.unlockedCats.contains(id) }
+    func isDecorationUnlocked(_ id: String) -> Bool { progress.unlockedDecorations.contains(id) }
     func canAfford(_ rule: UnlockRule) -> Bool {
         progress.canAfford(rule, totalStars: progress.totalStars)
     }
