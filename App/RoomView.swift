@@ -6,31 +6,55 @@ struct RoomView: View {
     @ObservedObject var store: ProgressStore
     var onShop: () -> Void = {}
     var onChooseCat: () -> Void = {}
+    /// Decorate mode — bound to MainTabView so the tab bar can hide in sync.
+    @Binding var isDecorating: Bool
 
-    @State private var showEditor = false
     @State private var showSettings = false
 
     var body: some View {
         // HUD respects the safe area; the room art bleeds full-screen behind it
-        // as a background. This keeps RoomView's layout frame safe-area-bounded
-        // so the shared tab bar (and this top bar) stay put across tab switches.
-        VStack(spacing: Theme.Spacing.md) {
-            TopBarView(
-                store: store,
-                onShop: onShop,
-                onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
-            )
-            .padding(.top, Theme.Spacing.sm)
-            characterCard
-            Spacer()
+        // as a background. Entering decorate mode fades the HUD out and brings the
+        // decoration panel up in place — no sheet.
+        ZStack(alignment: .bottom) {
+            VStack(spacing: Theme.Spacing.md) {
+                if !isDecorating {
+                    TopBarView(
+                        store: store,
+                        onShop: onShop,
+                        onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
+                    )
+                    .padding(.top, Theme.Spacing.sm)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    characterCard
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+                Spacer()
+            }
+            .padding(.horizontal, Theme.Spacing.lg)
+
+            if isDecorating {
+                DecorationPanel(store: store)
+                    .padding(.bottom, Theme.Spacing.lg)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
-        .padding(.horizontal, Theme.Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { RoomCanvasView(store: store) }
         .overlay(alignment: .bottomTrailing) {
-            decorateButton
-                .padding(.trailing, Theme.Spacing.lg)
-                .padding(.bottom, 84)   // clear the overlaid tab bar
+            if !isDecorating {
+                decorateButton
+                    .padding(.trailing, Theme.Spacing.lg)
+                    .padding(.bottom, 84)   // clear the overlaid tab bar
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isDecorating {
+                CloseButton(action: { isDecorating = false })
+                    .padding(.top, Theme.Spacing.sm)
+                    .padding(.trailing, Theme.Spacing.lg)
+                    .transition(.opacity)
+            }
         }
         .overlay {
             if showSettings {
@@ -38,16 +62,14 @@ struct RoomView: View {
                     .transition(.opacity)
             }
         }
+        .animation(.snappy, value: isDecorating)
         .animation(.snappy, value: showSettings)
-        .fullScreenCover(isPresented: $showEditor) {
-            DecorationEditorView(store: store, onClose: { showEditor = false })
-        }
     }
 
     private var decorateButton: some View {
         Button {
             AudioManager.shared.play(.button); HapticManager.shared.play(.button)
-            showEditor = true
+            isDecorating = true
         } label: {
             Image("btn_decor")
                 .resizable()
@@ -125,5 +147,5 @@ struct RoomView: View {
 }
 
 #Preview {
-    RoomView(store: ProgressStore())
+    RoomView(store: ProgressStore(), isDecorating: .constant(false))
 }

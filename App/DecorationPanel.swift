@@ -1,27 +1,15 @@
 import SwiftUI
 import GameCore
 
-/// Edit the room: pick a category, then buy/equip a decoration variant.
-/// The room behind reflects equips live (it reads the same store).
-struct DecorationEditorView: View {
+/// The bottom decoration picker: category tabs + a row of variants the player
+/// can buy/equip. The room behind reflects equips live (it reads the same store).
+/// Hosted in-place by `RoomView` (no sheet) so it can transition independently.
+struct DecorationPanel: View {
     @ObservedObject var store: ProgressStore
-    var onClose: () -> Void = {}
 
     @State private var category: DecorationCategory = .room
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            RoomCanvasView(store: store)
-                .ignoresSafeArea()
-            // Top bar (lives/currency) is intentionally hidden in decorate mode.
-            CloseButton(action: onClose)
-                .padding(Theme.Spacing.lg)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            panel
-        }
-    }
-
-    private var panel: some View {
         VStack(spacing: Theme.Spacing.md) {
             categoryTabs
             variantRow
@@ -33,7 +21,6 @@ struct DecorationEditorView: View {
                 .stroke(Theme.purpleBorder, lineWidth: Theme.Stroke.thin)
         )
         .padding(.horizontal, Theme.Spacing.md)
-        .padding(.bottom, Theme.Spacing.xl)
     }
 
     private var categoryTabs: some View {
@@ -164,5 +151,8 @@ struct DecorationEditorView: View {
 }
 
 #Preview {
-    DecorationEditorView(store: ProgressStore())
+    ZStack(alignment: .bottom) {
+        Theme.screenGradient.ignoresSafeArea()
+        DecorationPanel(store: ProgressStore())
+    }
 }

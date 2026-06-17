@@ -10,13 +10,19 @@ struct MainTabView: View {
 
     @State private var tab: HubTab = .home
     @State private var showCatSelect = false
+    /// Decorate mode hides the tab bar so the room becomes a focused editor.
+    @State private var isDecorating = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
             content
-            TabBar(selection: $tab)
-                .padding(.bottom, Theme.Spacing.xs)
+            if !isDecorating {
+                TabBar(selection: $tab)
+                    .padding(.bottom, Theme.Spacing.xs)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.snappy, value: isDecorating)
         .fullScreenCover(isPresented: $showCatSelect) {
             CatSelectView(store: store, onClose: { showCatSelect = false })
         }
@@ -25,7 +31,8 @@ struct MainTabView: View {
     @ViewBuilder private var content: some View {
         switch tab {
         case .home:
-            RoomView(store: store, onShop: onShop, onChooseCat: { showCatSelect = true })
+            RoomView(store: store, onShop: onShop, onChooseCat: { showCatSelect = true },
+                     isDecorating: $isDecorating)
         case .paw:
             LevelMapView(store: store, availableLevels: availableLevels,
                          onShop: onShop, onSelectLevel: onSelectLevel)
