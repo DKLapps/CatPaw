@@ -88,6 +88,51 @@ final class ProgressStore: ObservableObject {
         save()
     }
 
+    // MARK: Catalog / room
+
+    let catalog = Catalog.standard
+
+    var activeCat: Cat { catalog.cat(id: progress.activeCatId) ?? catalog.cats[0] }
+
+    func isCatUnlocked(_ id: String) -> Bool { progress.unlockedCats.contains(id) }
+    func canAfford(_ rule: UnlockRule) -> Bool {
+        progress.canAfford(rule, totalStars: progress.totalStars)
+    }
+
+    /// The decoration equipped in `category`, resolved against the catalog.
+    func equippedDecoration(_ category: DecorationCategory) -> DecorationItem? {
+        guard let id = progress.equippedDecorations[category] else { return nil }
+        return catalog.decoration(id: id)
+    }
+
+    @discardableResult
+    func unlockCat(_ cat: Cat) -> Bool {
+        let ok = progress.unlock(cat: cat, totalStars: progress.totalStars)
+        if ok { save() }
+        return ok
+    }
+
+    @discardableResult
+    func selectCat(_ id: String) -> Bool {
+        let ok = progress.setActiveCat(id)
+        if ok { save() }
+        return ok
+    }
+
+    @discardableResult
+    func unlockDecoration(_ d: DecorationItem) -> Bool {
+        let ok = progress.unlock(decoration: d, totalStars: progress.totalStars)
+        if ok { save() }
+        return ok
+    }
+
+    @discardableResult
+    func equipDecoration(_ d: DecorationItem) -> Bool {
+        let ok = progress.equip(decoration: d)
+        if ok { save() }
+        return ok
+    }
+
     /// Re-reads the saved file (the "Restore Progress" action).
     func restore() {
         if let data = try? Data(contentsOf: fileURL),

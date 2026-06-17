@@ -8,26 +8,26 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             Theme.purple.ignoresSafeArea()
-            VStack(spacing: 14) {
+            VStack(spacing: Theme.Spacing.lg) {
                 Spacer()
                 Text("PURRING GAME")
-                    .font(Theme.titan(22))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(Theme.TextStyle.headingSmall)
+                    .foregroundStyle(Theme.textSecondary)
                 Text("CAT PAW's!")
-                    .font(Theme.titan(48))
-                    .foregroundStyle(.white)
+                    .font(Theme.TextStyle.display)
+                    .foregroundStyle(Theme.textPrimary)
                 Text("🐾")
                     .font(.system(size: 56))
-                    .padding(.top, 8)
+                    .padding(.top, Theme.Spacing.sm)
                 Spacer()
 
                 Button("PLAY", action: onPlay)
                     .buttonStyle(.primary(.large))
                 Button("Restore Progress", action: onRestore)
                     .buttonStyle(.secondary(.medium, fullWidth: true))
-                Spacer().frame(height: 30)
+                Spacer().frame(height: Theme.Spacing.xxl)
             }
-            .padding(.horizontal, 36)
+            .padding(.horizontal, Theme.Spacing.xxl)
         }
     }
 }

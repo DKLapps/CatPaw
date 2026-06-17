@@ -9,15 +9,15 @@ enum ButtonSize {
         switch self {
         case .large: return 24
         case .medium: return 20
-        case .small: return 15
+        case .small: return 16
         }
     }
 
     var verticalPadding: CGFloat {
         switch self {
         case .large: return 16
-        case .medium: return 13
-        case .small: return 9
+        case .medium: return 12
+        case .small: return 8
         }
     }
 }
@@ -34,7 +34,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.offWhite)
             .frame(maxWidth: .infinity)
             .padding(.vertical, size.verticalPadding)
-            .background(Theme.playGradient.opacity(isEnabled ? 1 : 0.5), in: Capsule())
+            .background(Theme.playGradient.opacity(isEnabled ? 1 : Theme.Opacity.disabled), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
@@ -48,11 +48,11 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 }
 
 #Preview {
-    VStack(spacing: 16) {
+    VStack(spacing: Theme.Spacing.lg) {
         Button("PLAY") {}.buttonStyle(.primary(.large))
         Button("NEXT LEVEL") {}.buttonStyle(.primary)
         Button("NO LIVES") {}.buttonStyle(.primary(.medium, isEnabled: false))
     }
-    .padding(32)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }

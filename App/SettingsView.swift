@@ -8,10 +8,10 @@ struct SettingsView: View {
     var onClose: () -> Void
 
     var body: some View {
-        ModalCard(maxWidth: 320, spacing: 20, onClose: onClose) {
+        ModalCard(maxWidth: 320, onClose: onClose) {
             Text("Settings")
-                .font(Theme.titan(26))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.titleSmall)
+                .foregroundStyle(Theme.textPrimary)
 
             toggleRow(title: "Music", symbol: "music.note", isOn: $audio.musicEnabled)
             toggleRow(title: "Sound", symbol: "speaker.wave.2.fill", isOn: $audio.soundEnabled)
@@ -28,25 +28,25 @@ struct SettingsView: View {
 
     private func toggleRow(title: String, symbol: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Spacing.md) {
                 Image(systemName: symbol)
                     .font(.system(size: 18))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.textPrimary)
                     .frame(width: 24)
                 Text(title)
-                    .font(Theme.titan(16))
-                    .foregroundStyle(.white)
+                    .font(Theme.TextStyle.body)
+                    .foregroundStyle(Theme.textPrimary)
             }
         }
         .tint(Theme.ribbonPink)
-        .padding(.horizontal, 16).padding(.vertical, 10)
+        .padding(.horizontal, Theme.Spacing.lg).padding(.vertical, Theme.Spacing.md)
         .surfaceCard()
     }
 }
 
 #Preview {
     ZStack {
-        Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+        Theme.mapGreen.ignoresSafeArea()
         SettingsView(onClose: {})
     }
 }

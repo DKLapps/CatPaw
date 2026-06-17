@@ -9,7 +9,7 @@ struct TopBarView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            HStack(spacing: 10) {
+            HStack(spacing: Theme.Spacing.md) {
                 chip(icon: "icon_coin", text: "\(store.progress.wallet.coins)", plus: true)
                 livesChip
                 chip(icon: "icon_gem", text: "\(store.progress.wallet.gems)", plus: true)
@@ -23,8 +23,8 @@ struct TopBarView: View {
         Button(action: onSettings) {
             Image(systemName: "gearshape.fill")
                 .font(.system(size: 18))
-                .foregroundStyle(.white)
-                .padding(9)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(Theme.Spacing.sm)
                 .background(Theme.chipDark, in: Circle())
         }
         .buttonStyle(.plain)
@@ -33,22 +33,22 @@ struct TopBarView: View {
     private var livesChip: some View {
         let lives = store.currentLives
         let full = lives >= store.maxLives
-        return HStack(spacing: 5) {
+        return HStack(spacing: Theme.Spacing.xs) {
             Image("icon_heart").resizable().scaledToFit().frame(width: 26, height: 26)
             Text("\(lives)")
-                .font(Theme.titan(15)).foregroundStyle(.white)
+                .font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
             Text(full ? "Full" : timeString(store.timeUntilNextLife))
-                .font(Theme.titan(11))
-                .foregroundStyle(.white.opacity(0.85)).monospacedDigit()
+                .font(Theme.TextStyle.footnote)
+                .foregroundStyle(Theme.textSecondary).monospacedDigit()
         }
         .pillChip(.dark)
     }
 
     private func chip(icon: String, text: String, plus: Bool = false) -> some View {
         Button(action: plus ? onShop : {}) {
-            HStack(spacing: 5) {
+            HStack(spacing: Theme.Spacing.xs) {
                 Image(icon).resizable().scaledToFit().frame(width: 26, height: 26)
-                Text(text).font(Theme.titan(15)).foregroundStyle(.white)
+                Text(text).font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
                 if plus {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 16))
@@ -69,9 +69,9 @@ struct TopBarView: View {
 
 #Preview {
     ZStack(alignment: .top) {
-        Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+        Theme.mapGreen.ignoresSafeArea()
         TopBarView(store: ProgressStore())
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.sm)
     }
 }

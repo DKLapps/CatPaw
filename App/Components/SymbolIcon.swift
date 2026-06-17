@@ -23,12 +23,12 @@ struct SymbolIcon: View {
 }
 
 #Preview {
-    HStack(spacing: 16) {
+    HStack(spacing: Theme.Spacing.lg) {
         SymbolIcon(symbol: "icon_coin", size: 40)
         SymbolIcon(symbol: "icon_gem", size: 40)
         SymbolIcon(symbol: "🧊", size: 40)
         SymbolIcon(symbol: "🔨", size: 40)
     }
-    .padding(40)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }

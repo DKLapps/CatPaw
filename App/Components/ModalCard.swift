@@ -33,7 +33,7 @@ struct ModalCard<Content: View>: View {
             )
             .overlay(alignment: .topTrailing) {
                 if showsClose, let onClose {
-                    CloseButton(action: onClose).offset(x: 6, y: -6)
+                    CloseButton(action: onClose).offset(x: 8, y: -12)
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -44,10 +44,10 @@ struct ModalCard<Content: View>: View {
 #Preview {
     ModalCard(showsClose: true, onClose: {}) {
         Text("LEVEL 3")
-            .font(Theme.titan(30)).foregroundStyle(.white)
-            .padding(.horizontal, 28).padding(.vertical, 8)
+            .font(Theme.TextStyle.largeTitle).foregroundStyle(Theme.textPrimary)
+            .padding(.horizontal, Theme.Spacing.xxl).padding(.vertical, Theme.Spacing.sm)
             .background(Theme.ribbonPink, in: Capsule())
-        Text("Your Goal").font(Theme.titan(18)).foregroundStyle(.white)
+        Text("Your Goal").font(Theme.TextStyle.subheading).foregroundStyle(Theme.textPrimary)
         Button("PLAY") {}.buttonStyle(.primary(.medium))
     }
 }

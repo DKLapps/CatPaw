@@ -31,15 +31,15 @@ struct LevelMapView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+            Theme.mapGreen.ignoresSafeArea()
             mapScroll
             TopBarView(
                 store: store,
                 onShop: onShop,
                 onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
             )
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.sm)
 
             if showSettings {
                 SettingsView(onClose: { showSettings = false })
@@ -111,14 +111,14 @@ struct LevelMapView: View {
                         .offset(y: -2)
                 } else if unlocked {
                     Text("\(level)")
-                        .font(Theme.titan(24))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+                        .font(Theme.TextStyle.heading)
+                        .foregroundStyle(Theme.textPrimary)
+                        .shadow(color: Theme.textShadow, radius: 1, y: 1)
                 } else {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+                        .foregroundStyle(Theme.textPrimary)
+                        .shadow(color: Theme.textShadow, radius: 1, y: 1)
                 }
 
                 if isCurrent {

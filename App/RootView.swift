@@ -28,7 +28,7 @@ struct RootView: View {
 
         case .map:
             ZStack {
-                LevelMapView(
+                MainTabView(
                     store: store,
                     availableLevels: Self.availableLevels,
                     onShop: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); screen = .shop },

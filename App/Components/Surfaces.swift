@@ -26,8 +26,8 @@ extension View {
     /// Wraps content (typically an `HStack` of an icon + label) in a capsule chip.
     func pillChip(_ style: PillStyle = .light) -> some View {
         self
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Theme.Spacing.md)
+            .padding(.vertical, Theme.Spacing.sm)
             .background(style.fill, in: Capsule())
     }
 
@@ -39,25 +39,25 @@ extension View {
 }
 
 #Preview {
-    VStack(spacing: 16) {
-        HStack(spacing: 5) {
+    VStack(spacing: Theme.Spacing.lg) {
+        HStack(spacing: Theme.Spacing.xs) {
             SymbolIcon(symbol: "icon_coin", size: 20)
-            Text("1250").font(Theme.titan(15)).foregroundStyle(.white)
+            Text("1250").font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
         }
         .pillChip(.light)
 
-        HStack(spacing: 5) {
+        HStack(spacing: Theme.Spacing.xs) {
             Text("👟")
-            Text("18").font(Theme.titan(15)).foregroundStyle(.white)
+            Text("18").font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
         }
         .pillChip(.strong)
 
         Text("A surface card row")
-            .font(Theme.titan(15)).foregroundStyle(.white)
-            .padding(14)
+            .font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
+            .padding(Theme.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .surfaceCard()
     }
-    .padding(32)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }

@@ -110,28 +110,28 @@ private struct GameHeader: View {
             HStack(alignment: .top) {
                 CloseButton(action: onClose)
                 Spacer()
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.Spacing.sm) {
                     ForEach(ui.hud.goals) { goal in
-                        HStack(spacing: 4) {
+                        HStack(spacing: Theme.Spacing.xs) {
                             SymbolIcon(symbol: goal.symbol, size: 22)
                             Text(goal.isDone ? "✓" : "\(goal.current)/\(goal.target)")
-                                .font(Theme.titan(13))
-                                .foregroundStyle(goal.isDone ? .green : .white)
+                                .font(Theme.TextStyle.captionSmall)
+                                .foregroundStyle(goal.isDone ? Theme.success : Theme.textPrimary)
                         }
                         .pillChip(.strong)
                     }
                 }
                 Spacer()
-                HStack(spacing: 5) {
+                HStack(spacing: Theme.Spacing.xs) {
                     Text(ui.hud.isTimed ? "⏱" : "👟")
                     Text(ui.hud.isTimed ? timeString(ui.hud.timeRemaining) : "\(ui.hud.movesRemaining)")
-                        .font(Theme.titan(15))
-                        .monospacedDigit().foregroundStyle(.white)
+                        .font(Theme.TextStyle.callout)
+                        .monospacedDigit().foregroundStyle(Theme.textPrimary)
                 }
                 .pillChip(.strong)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.sm)
             Spacer()
         }
     }
@@ -151,7 +151,7 @@ private struct BoosterBar: View {
     var body: some View {
         VStack {
             Spacer()
-            HStack(spacing: 18) {
+            HStack(spacing: Theme.Spacing.lg) {
                 BoosterSlot(symbol: "🔨", count: store.boosterCount(.hammer)) {
                     HapticManager.shared.play(.button); onHammer()
                 }
@@ -159,7 +159,7 @@ private struct BoosterBar: View {
                     HapticManager.shared.play(.button); onShuffle()
                 }
             }
-            .padding(.bottom, 28)
+            .padding(.bottom, Theme.Spacing.xxl)
         }
     }
 }
@@ -194,27 +194,27 @@ private struct ResultModal: View {
     let onHome: () -> Void
 
     var body: some View {
-        ModalCard(maxWidth: 320, spacing: 16, dismissOnBackdropTap: false) {
+        ModalCard(maxWidth: 320, dismissOnBackdropTap: false) {
             Text(finish.didWin ? "WELL DONE!" : "TRY AGAIN")
-                .font(Theme.titan(28))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.title)
+                .foregroundStyle(Theme.textPrimary)
 
             if finish.didWin {
                 StarRow(filled: finish.stars)
             }
 
-            VStack(spacing: 4) {
-                Text("Your score").font(Theme.titan(13)).foregroundStyle(.white.opacity(0.8))
+            VStack(spacing: Theme.Spacing.xs) {
+                Text("Your score").font(Theme.TextStyle.captionSmall).foregroundStyle(Theme.textSecondary)
                 Text("\(finish.score)")
-                    .font(Theme.titan(30))
-                    .foregroundStyle(.yellow)
+                    .font(Theme.TextStyle.largeTitle)
+                    .foregroundStyle(Theme.highlight)
             }
 
             if finish.didWin {
                 Button(nextLevelAvailable ? "NEXT LEVEL" : "BACK TO MAP",
                        action: nextLevelAvailable ? onNext : onHome)
                     .buttonStyle(.primary)
-                HStack(spacing: 18) {
+                HStack(spacing: Theme.Spacing.lg) {
                     Button("Play Again", action: onReplay).buttonStyle(.secondary)
                     Button("Home", action: onHome).buttonStyle(.secondary)
                 }

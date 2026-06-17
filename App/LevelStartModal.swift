@@ -19,22 +19,22 @@ struct LevelStartModal: View {
     var body: some View {
         ModalCard(maxWidth: 340, showsClose: true, onClose: onClose) {
             Text("LEVEL \(levelIndex)")
-                .font(Theme.titan(30))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 28).padding(.vertical, 8)
+                .font(Theme.TextStyle.largeTitle)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, Theme.Spacing.xxl).padding(.vertical, Theme.Spacing.sm)
                 .background(Theme.ribbonPink, in: Capsule())
 
             Text("Your Goal")
-                .font(Theme.titan(18))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.subheading)
+                .foregroundStyle(Theme.textPrimary)
 
-            HStack(spacing: 12) {
+            HStack(spacing: Theme.Spacing.md) {
                 ForEach(Array(goalChips.enumerated()), id: \.offset) { _, chip in
-                    VStack(spacing: 4) {
+                    VStack(spacing: Theme.Spacing.xs) {
                         SymbolIcon(symbol: chip.symbol, size: 40)
                         Text("\(chip.count)")
-                            .font(Theme.titan(16))
-                            .foregroundStyle(.white)
+                            .font(Theme.TextStyle.body)
+                            .foregroundStyle(Theme.textPrimary)
                     }
                     .frame(width: 72, height: 84)
                     .surfaceCard(fill: Theme.surfaceStrong)
@@ -42,10 +42,10 @@ struct LevelStartModal: View {
             }
 
             Text("Select boosts:")
-                .font(Theme.titan(16))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.body)
+                .foregroundStyle(Theme.textPrimary)
 
-            HStack(spacing: 14) {
+            HStack(spacing: Theme.Spacing.lg) {
                 ForEach(preLevelBoosts, id: \.self) { boost in
                     boostSlot(boost)
                 }
@@ -98,7 +98,7 @@ struct LevelStartModal: View {
 
 #Preview {
     ZStack {
-        Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+        Theme.mapGreen.ignoresSafeArea()
         LevelStartModal(
             config: LevelConfig(
                 rows: 6, cols: 6,

@@ -10,11 +10,11 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.titan(size.font))
-            .foregroundStyle(.white.opacity(0.9))
+            .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, fullWidth ? 0 : Theme.Spacing.lg)
             .padding(.vertical, size.verticalPadding)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .overlay(Capsule().stroke(.white.opacity(0.6), lineWidth: Theme.Stroke.thin))
+            .overlay(Capsule().stroke(Theme.textMuted, lineWidth: Theme.Stroke.thin))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
@@ -28,13 +28,13 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
 }
 
 #Preview {
-    VStack(spacing: 16) {
+    VStack(spacing: Theme.Spacing.lg) {
         Button("Restore Progress") {}.buttonStyle(.secondary(.medium, fullWidth: true))
-        HStack(spacing: 18) {
+        HStack(spacing: Theme.Spacing.lg) {
             Button("Play Again") {}.buttonStyle(.secondary)
             Button("Home") {}.buttonStyle(.secondary)
         }
     }
-    .padding(32)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }

@@ -12,8 +12,8 @@ struct CloseButton: View {
             action()
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 30))
-                .foregroundStyle(.white, Theme.ribbonPink)
+                .font(.system(size: 32))
+                .foregroundStyle(Theme.textPrimary, Theme.ribbonPink)
         }
         .buttonStyle(.plain)
     }
@@ -21,6 +21,6 @@ struct CloseButton: View {
 
 #Preview {
     CloseButton(action: {})
-        .padding(40)
+        .padding(Theme.Spacing.xxl)
         .background(Theme.purple)
 }

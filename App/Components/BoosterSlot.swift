@@ -20,7 +20,7 @@ struct BoosterSlot: View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: Theme.Radius.md)
-                    .fill(Theme.boosterSlot.opacity(isEmpty ? 0.4 : 1))
+                    .fill(Theme.boosterSlot.opacity(isEmpty ? Theme.Opacity.disabled : 1))
                     .frame(width: size, height: size)
                     .overlay(Text(symbol).font(.system(size: size * 0.46)))
                     .overlay(
@@ -38,26 +38,28 @@ struct BoosterSlot: View {
     private var badge: some View {
         if showsLockWhenEmpty && isEmpty {
             Image(systemName: "lock.fill")
-                .font(.system(size: 14))
-                .foregroundStyle(.brown.opacity(0.7))
-                .offset(x: 6, y: -6)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(Theme.Spacing.sm)
+                .background(Theme.badge, in: Circle())
+                .offset(x: 8, y: -12)
         } else {
             Text("\(count)")
-                .font(Theme.titan(12))
-                .foregroundStyle(.white)
-                .padding(5)
+                .font(Theme.TextStyle.subheading)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(Theme.Spacing.sm)
                 .background(Theme.badge, in: Circle())
-                .offset(x: 6, y: -6)
+                .offset(x: 8, y: -12)
         }
     }
 }
 
 #Preview {
-    HStack(spacing: 18) {
+    HStack(spacing: Theme.Spacing.lg) {
         BoosterSlot(symbol: "🔨", count: 3, action: {})
         BoosterSlot(symbol: "🔀", count: 1, isSelected: true, action: {})
         BoosterSlot(symbol: "💣", count: 0, showsLockWhenEmpty: true, action: {})
     }
-    .padding(32)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }

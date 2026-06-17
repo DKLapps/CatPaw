@@ -17,12 +17,12 @@ struct ShopView: View {
             VStack(spacing: 0) {
                 header
                 ScrollView {
-                    VStack(spacing: 22) {
+                    VStack(spacing: Theme.Spacing.xl) {
                         boostersSection
                         livesSection
                         gemsSection
                     }
-                    .padding(20)
+                    .padding(Theme.Spacing.xl)
                 }
             }
         }
@@ -35,20 +35,20 @@ struct ShopView: View {
     private var header: some View {
         HStack {
             Text("Shop")
-                .font(Theme.titan(26))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.titleSmall)
+                .foregroundStyle(Theme.textPrimary)
             Spacer()
             balance(symbol: "icon_coin", value: store.progress.wallet.coins)
             balance(symbol: "icon_gem", value: store.progress.wallet.gems)
             CloseButton(action: onClose)
         }
-        .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 6)
+        .padding(.horizontal, Theme.Spacing.lg).padding(.top, Theme.Spacing.md).padding(.bottom, Theme.Spacing.sm)
     }
 
     private func balance(symbol: String, value: Int) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Theme.Spacing.xs) {
             SymbolIcon(symbol: symbol, size: 20)
-            Text("\(value)").font(Theme.titan(14)).foregroundStyle(.white)
+            Text("\(value)").font(Theme.TextStyle.caption).foregroundStyle(Theme.textPrimary)
         }
         .pillChip(.strong)
     }
@@ -90,8 +90,8 @@ struct ShopView: View {
         section("Gems") {
             if storeKit.products.isEmpty {
                 Text("Gem packs unavailable")
-                    .font(Theme.titan(13))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .font(Theme.TextStyle.captionSmall)
+                    .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ForEach(storeKit.products, id: \.id) { product in
@@ -108,21 +108,21 @@ struct ShopView: View {
     // MARK: Building blocks
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             Text(title)
-                .font(Theme.titan(18))
-                .foregroundStyle(.white)
+                .font(Theme.TextStyle.subheading)
+                .foregroundStyle(Theme.textPrimary)
             content()
         }
     }
 
     private func row(symbol: String, title: String, subtitle: String,
                      price: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Spacing.md) {
             SymbolIcon(symbol: symbol, size: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Theme.titan(15)).foregroundStyle(.white)
-                Text(subtitle).font(Theme.titan(11)).foregroundStyle(.white.opacity(0.7))
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(title).font(Theme.TextStyle.callout).foregroundStyle(Theme.textPrimary)
+                Text(subtitle).font(Theme.TextStyle.footnote).foregroundStyle(Theme.textSecondary)
             }
             Spacer()
             Button {
@@ -131,14 +131,14 @@ struct ShopView: View {
                 action()
             } label: {
                 Text(price)
-                    .font(Theme.titan(14))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Theme.buyGreen.opacity(enabled ? 1 : 0.4), in: Capsule())
+                    .font(Theme.TextStyle.caption)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, Theme.Spacing.lg).padding(.vertical, Theme.Spacing.sm)
+                    .background(Theme.buyGreen.opacity(enabled ? 1 : Theme.Opacity.disabled), in: Capsule())
             }
             .disabled(!enabled)
         }
-        .padding(14)
+        .padding(Theme.Spacing.lg)
         .surfaceCard()
     }
 }

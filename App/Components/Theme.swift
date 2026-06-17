@@ -41,11 +41,24 @@ enum Theme {
     static let chipDark = Color.black.opacity(0.18)       // chips on light maps
     static let scrim = Color.black.opacity(0.5)           // modal backdrop
 
+    // Brand backgrounds
+    static let mapGreen = Color(red: 0.36, green: 0.74, blue: 0.40)  // level-map grass
+
+    // Text on the purple / dark UI (use these instead of inline white opacities)
+    static let textPrimary = Color.white
+    static let textSecondary = Color.white.opacity(0.8)
+    static let textMuted = Color.white.opacity(0.6)
+    static let textShadow = Color.black.opacity(0.3)
+
+    // Semantic accents
+    static let success = Color.green     // goal-complete / positive state
+    static let highlight = Color.yellow  // stars, score
+
     // MARK: Typography
 
     /// The game's display font (Titan One), registered at launch. This is the
     /// single typeface used for ALL text in the app.
-    static func titan(_ size: CGFloat) -> Font { .custom("Titan One", size: size) }
+    static func titan(_ size: CGFloat) -> SwiftUI.Font { .custom("Titan One", size: size) }
 
     // MARK: Gradients
 
@@ -61,17 +74,24 @@ enum Theme {
     // MARK: Layout tokens
 
     /// Spacing scale — use instead of magic numbers for padding and stacks.
+    /// Snap raw values to the nearest step (ties round up).
     enum Spacing {
         static let xs: CGFloat = 4
         static let sm: CGFloat = 8
         static let md: CGFloat = 12
-        static let lg: CGFloat = 18
-        static let xl: CGFloat = 26
+        static let lg: CGFloat = 16
+        static let xl: CGFloat = 24
+        static let xxl: CGFloat = 32
+    }
+
+    /// Opacity steps for disabled / dimmed states.
+    enum Opacity {
+        static let disabled: Double = 0.4
     }
 
     /// Corner-radius scale for rounded surfaces.
     enum Radius {
-        static let sm: CGFloat = 14
+        static let sm: CGFloat = 12
         static let md: CGFloat = 16
         static let lg: CGFloat = 28
     }
@@ -80,7 +100,24 @@ enum Theme {
     enum Stroke {
         static let thin: CGFloat = 2
         static let select: CGFloat = 4
-        static let card: CGFloat = 6
+        static let card: CGFloat = 8
+    }
+
+    /// Semantic text styles — all Titan One, sizes preserved from the design.
+    /// Prefer these over `Theme.titan(<raw size>)` at call sites.
+    enum TextStyle {
+        static let display: SwiftUI.Font = Theme.titan(48)       // splash wordmark
+        static let largeTitle: SwiftUI.Font = Theme.titan(30)    // level number, big score
+        static let title: SwiftUI.Font = Theme.titan(28)         // result title
+        static let titleSmall: SwiftUI.Font = Theme.titan(26)    // screen titles (Shop / Settings)
+        static let heading: SwiftUI.Font = Theme.titan(24)       // map node number
+        static let headingSmall: SwiftUI.Font = Theme.titan(22)  // splash subtitle
+        static let subheading: SwiftUI.Font = Theme.titan(18)    // section headings, badges
+        static let body: SwiftUI.Font = Theme.titan(16)          // primary body / labels
+        static let callout: SwiftUI.Font = Theme.titan(15)       // chips, rows
+        static let caption: SwiftUI.Font = Theme.titan(14)       // prices, subtitles
+        static let captionSmall: SwiftUI.Font = Theme.titan(13)  // muted captions
+        static let footnote: SwiftUI.Font = Theme.titan(11)      // smallest labels
     }
 }
 

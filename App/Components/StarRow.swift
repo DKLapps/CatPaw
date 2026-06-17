@@ -14,18 +14,18 @@ struct StarRow: View {
             ForEach(0..<total, id: \.self) { i in
                 Image(systemName: i < filled ? "star.fill" : "star")
                     .font(.system(size: size))
-                    .foregroundStyle(i < filled ? .yellow : .white.opacity(emptyOpacity))
+                    .foregroundStyle(i < filled ? Theme.highlight : .white.opacity(emptyOpacity))
             }
         }
     }
 }
 
 #Preview {
-    VStack(spacing: 20) {
+    VStack(spacing: Theme.Spacing.xl) {
         StarRow(filled: 2)
         StarRow(filled: 3)
         StarRow(filled: 1, size: 11, spacing: 1, emptyOpacity: 0.6)
     }
-    .padding(32)
+    .padding(Theme.Spacing.xxl)
     .background(Theme.purple)
 }
