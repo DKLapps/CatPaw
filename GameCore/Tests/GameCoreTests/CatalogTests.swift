@@ -83,7 +83,11 @@ import Foundation
         let rooms = Catalog.standard.variants(for: .room).map(\.id)
         #expect(rooms == ["room_purple", "room_blue", "room_green"])
         let chairs = Catalog.standard.variants(for: .chair).map(\.id)
-        #expect(chairs == ["deco_chair1"])
+        #expect(chairs == ["deco_chair1", "deco_chair2"])
+        let pictures = Catalog.standard.variants(for: .picture).map(\.id)
+        #expect(pictures == ["deco_picture1", "deco_picture2", "deco_picture3"])
+        let carpets = Catalog.standard.variants(for: .carpet).map(\.id)
+        #expect(carpets == ["deco_carpet1", "deco_carpet2"])
     }
 
     @Test("editable categories cover all slots in display order")
