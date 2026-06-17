@@ -119,7 +119,8 @@ struct DecorationPanel: View {
             // Locked items keep full opacity — the lock badge alone signals locked.
         }
         .buttonStyle(.plain)
-        .disabled(!owned && !affordable)
+        // Use hit-testing (not .disabled) so locked items aren't auto-dimmed.
+        .allowsHitTesting(owned || affordable)
     }
 
     private func tap(_ item: DecorationItem, owned: Bool, affordable: Bool) {

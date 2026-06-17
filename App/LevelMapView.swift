@@ -129,7 +129,8 @@ struct LevelMapView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(!unlocked)
+        // Use hit-testing (not .disabled) so locked nodes aren't auto-dimmed.
+        .allowsHitTesting(unlocked)
         .position(point)
     }
 
