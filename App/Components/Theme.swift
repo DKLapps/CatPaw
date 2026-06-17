@@ -14,6 +14,9 @@ enum Theme {
     static let purpleBorder = Color(hex: 0xAC50EB)
     static let goalBox = Color(hex: 0x51188D)
     static let goalBoxBorder = Color(hex: 0x431476)
+    /// Character plaque gradient bottom + avatar ring gradient bottom (Figma 2095:59064).
+    static let plaqueBottom = Color(hex: 0x26004E)
+    static let avatarRingBottom = Color(hex: 0xFFAC4F)
 
     // Buttons
     static let playTop = Color(hex: 0xB1F46A)
