@@ -10,25 +10,27 @@ struct RoomCanvasView: View {
     var showCat: Bool = true
 
     var body: some View {
-        ZStack {
-            ForEach(orderedDecorations, id: \.id) { deco in
-                Image(deco.assetName)
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
-            }
-            if showCat {
-                VStack {
-                    Spacer()
-                    Image(store.activeCat.assetName)
+        // A flexible Color base bleeds cleanly to every screen edge (like a plain
+        // background color); the room layers are drawn on top, filling it.
+        Color.clear
+            .overlay {
+                ForEach(orderedDecorations, id: \.id) { deco in
+                    Image(deco.assetName)
                         .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 360)
-                        .padding(.bottom, 90)
+                        .scaledToFill()
                 }
-                .ignoresSafeArea()
+                if showCat {
+                    VStack {
+                        Spacer()
+                        Image(store.activeCat.assetName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 360)
+                            .padding(.bottom, 90)
+                    }
+                }
             }
-        }
+            .ignoresSafeArea()
     }
 
     private var orderedDecorations: [DecorationItem] {

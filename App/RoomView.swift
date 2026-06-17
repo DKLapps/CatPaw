@@ -11,25 +11,28 @@ struct RoomView: View {
     @State private var showSettings = false
 
     var body: some View {
-        ZStack(alignment: .top) {
-            RoomCanvasView(store: store)
-            VStack(spacing: Theme.Spacing.md) {
-                TopBarView(
-                    store: store,
-                    onShop: onShop,
-                    onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
-                )
-                    .padding(.horizontal, Theme.Spacing.lg)
-                    .padding(.top, Theme.Spacing.sm)
-                characterCard
-                    .padding(.horizontal, Theme.Spacing.lg)
-                Spacer()
-            }
+        // HUD respects the safe area; the room art bleeds full-screen behind it
+        // as a background. This keeps RoomView's layout frame safe-area-bounded
+        // so the shared tab bar (and this top bar) stay put across tab switches.
+        VStack(spacing: Theme.Spacing.md) {
+            TopBarView(
+                store: store,
+                onShop: onShop,
+                onSettings: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); showSettings = true }
+            )
+            .padding(.top, Theme.Spacing.sm)
+            characterCard
+            Spacer()
+        }
+        .padding(.horizontal, Theme.Spacing.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { RoomCanvasView(store: store) }
+        .overlay(alignment: .bottomTrailing) {
             decorateButton
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(.trailing, Theme.Spacing.lg)
-                .padding(.bottom, 110)   // clear the overlaid tab bar
-
+                .padding(.bottom, 84)   // clear the overlaid tab bar
+        }
+        .overlay {
             if showSettings {
                 SettingsView(store: store, onClose: { showSettings = false })
                     .transition(.opacity)
