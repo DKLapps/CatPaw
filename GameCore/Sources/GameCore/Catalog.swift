@@ -44,13 +44,19 @@ public struct DecorationItem: Identifiable, Equatable, Sendable {
     /// Z-order: higher draws on top (room = 0).
     public let layer: Int
     public let assetName: String
+    /// Optional product-shot image for pickers; falls back to `assetName`.
+    public let thumbnailName: String?
     public let unlock: UnlockRule
 
     public init(id: String, category: DecorationCategory, layer: Int,
-                assetName: String, unlock: UnlockRule) {
+                assetName: String, thumbnailName: String? = nil, unlock: UnlockRule) {
         self.id = id; self.category = category; self.layer = layer
-        self.assetName = assetName; self.unlock = unlock
+        self.assetName = assetName; self.thumbnailName = thumbnailName; self.unlock = unlock
     }
+
+    /// Image to show in a picker cell (a clean product shot if provided,
+    /// otherwise the in-room layer image).
+    public var thumbnail: String { thumbnailName ?? assetName }
 }
 
 /// The static set of cats and decorations the game ships with, plus defaults.
@@ -99,11 +105,14 @@ public struct Catalog: Sendable {
             DecorationItem(id: "room_green",  category: .room, layer: 0,
                            assetName: "room_green",  unlock: .stars(5)),
             DecorationItem(id: "deco_picture1", category: .picture, layer: 1,
-                           assetName: "deco_picture1", unlock: .default),
+                           assetName: "deco_picture1", thumbnailName: "thumb_picture1",
+                           unlock: .default),
             DecorationItem(id: "deco_chair1",   category: .chair,   layer: 2,
-                           assetName: "deco_chair1",   unlock: .default),
+                           assetName: "deco_chair1",   thumbnailName: "thumb_chair1",
+                           unlock: .default),
             DecorationItem(id: "deco_carpet1",  category: .carpet,  layer: 3,
-                           assetName: "deco_carpet1",  unlock: .default),
+                           assetName: "deco_carpet1",  thumbnailName: "thumb_carpet1",
+                           unlock: .default),
         ],
         defaultCatId: "peach",
         defaultEquipped: [
@@ -161,6 +170,16 @@ extension PlayerProgress {
     public mutating func equip(decoration: DecorationItem) -> Bool {
         guard unlockedDecorations.contains(decoration.id) else { return false }
         equippedDecorations[decoration.category] = decoration.id
+        return true
+    }
+
+    /// Clears the decoration in a prop category (turns it off). The `.room`
+    /// background is mandatory and cannot be cleared. Returns whether it changed.
+    @discardableResult
+    public mutating func unequip(category: DecorationCategory) -> Bool {
+        guard category != .room else { return false }
+        guard equippedDecorations[category] != nil else { return false }
+        equippedDecorations[category] = nil
         return true
     }
 

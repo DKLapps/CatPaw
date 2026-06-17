@@ -125,3 +125,29 @@ import Foundation
         #expect(p.equippedDecorations[.room] == "room_purple")
     }
 }
+
+@Suite struct UnequipTests {
+    @Test("a prop category can be turned off")
+    func turnOffProp() {
+        var p = PlayerProgress.newGame(now: Date())
+        let ok = p.unequip(category: .chair)
+        #expect(ok)
+        #expect(p.equippedDecorations[.chair] == nil)
+    }
+
+    @Test("the room background cannot be turned off")
+    func roomMandatory() {
+        var p = PlayerProgress.newGame(now: Date())
+        let ok = p.unequip(category: .room)
+        #expect(!ok)
+        #expect(p.equippedDecorations[.room] == "room_purple")
+    }
+
+    @Test("turning off an already-empty prop is a no-op")
+    func alreadyEmpty() {
+        var p = PlayerProgress.newGame(now: Date())
+        _ = p.unequip(category: .picture)
+        let again = p.unequip(category: .picture)
+        #expect(!again)
+    }
+}

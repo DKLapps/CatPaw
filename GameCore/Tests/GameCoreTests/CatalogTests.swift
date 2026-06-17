@@ -91,3 +91,12 @@ import Foundation
         #expect(Catalog.editableCategories == [.room, .picture, .chair, .carpet])
     }
 }
+
+@Suite struct DecorationThumbnailTests {
+    @Test("props expose a product-shot thumbnail; rooms fall back to the layer image")
+    func thumbnails() {
+        #expect(Catalog.standard.decoration(id: "deco_chair1")?.thumbnail == "thumb_chair1")
+        #expect(Catalog.standard.decoration(id: "deco_picture1")?.thumbnail == "thumb_picture1")
+        #expect(Catalog.standard.decoration(id: "room_purple")?.thumbnail == "room_purple")
+    }
+}
