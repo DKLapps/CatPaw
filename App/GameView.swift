@@ -50,7 +50,10 @@ struct GameView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                ScreenBackground()
+                Image(backgroundName)
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
 
                 SpriteView(scene: scene, options: [.allowsTransparency])
                     .id(sceneID)
@@ -78,6 +81,12 @@ struct GameView: View {
                 wire(scene)
             }
         }
+    }
+
+    /// One of the three level backgrounds, cycled by level so each level keeps a
+    /// consistent scene (1→bg1, 2→bg2, 3→bg3, 4→bg1, …).
+    private var backgroundName: String {
+        "level_bg\((max(1, levelIndex) - 1) % 3 + 1)"
     }
 
     private func wire(_ scene: GameScene) {
