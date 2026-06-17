@@ -10,23 +10,40 @@ public struct PlayerProgress: Codable, Equatable, Sendable {
     public var highestUnlocked: Int
     /// Owned in-game boosters.
     public var boosters: BoosterInventory
+    /// The currently displayed pet.
+    public var activeCatId: String
+    /// Cats the player owns.
+    public var unlockedCats: Set<String>
+    /// Decorations the player owns.
+    public var unlockedDecorations: Set<String>
+    /// The decoration equipped in each category slot.
+    public var equippedDecorations: [DecorationCategory: String]
 
     public init(
         wallet: Wallet,
         lives: LivesState,
         levelStars: [Int: Int],
         highestUnlocked: Int,
-        boosters: BoosterInventory
+        boosters: BoosterInventory,
+        activeCatId: String = Catalog.standard.defaultCatId,
+        unlockedCats: Set<String> = [Catalog.standard.defaultCatId],
+        unlockedDecorations: Set<String> = Set(Catalog.standard.defaultEquipped.values),
+        equippedDecorations: [DecorationCategory: String] = Catalog.standard.defaultEquipped
     ) {
         self.wallet = wallet
         self.lives = lives
         self.levelStars = levelStars
         self.highestUnlocked = highestUnlocked
         self.boosters = boosters
+        self.activeCatId = activeCatId
+        self.unlockedCats = unlockedCats
+        self.unlockedDecorations = unlockedDecorations
+        self.equippedDecorations = equippedDecorations
     }
 
     private enum CodingKeys: String, CodingKey {
         case wallet, lives, levelStars, highestUnlocked, boosters
+        case activeCatId, unlockedCats, unlockedDecorations, equippedDecorations
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +54,16 @@ public struct PlayerProgress: Codable, Equatable, Sendable {
         highestUnlocked = try container.decode(Int.self, forKey: .highestUnlocked)
         // Tolerate older saves that predate boosters.
         boosters = try container.decodeIfPresent(BoosterInventory.self, forKey: .boosters) ?? .starter
+        // Tolerate saves that predate the character/room feature.
+        let defaults = Catalog.standard
+        activeCatId = try container.decodeIfPresent(String.self, forKey: .activeCatId)
+            ?? defaults.defaultCatId
+        unlockedCats = try container.decodeIfPresent(Set<String>.self, forKey: .unlockedCats)
+            ?? [defaults.defaultCatId]
+        unlockedDecorations = try container.decodeIfPresent(Set<String>.self, forKey: .unlockedDecorations)
+            ?? Set(defaults.defaultEquipped.values)
+        equippedDecorations = try container.decodeIfPresent([DecorationCategory: String].self, forKey: .equippedDecorations)
+            ?? defaults.defaultEquipped
     }
 
     /// A fresh save: empty wallet, full lives, only level 1 unlocked.
