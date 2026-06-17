@@ -4,14 +4,14 @@ import SwiftUI
 enum HubTab: CaseIterable {
     case paw, trophy, home, mail, chat
 
-    /// SF Symbol fallback (custom PNG icons can replace these later).
-    var symbol: String {
+    /// Custom imageset name for this tab's icon.
+    var iconAsset: String {
         switch self {
-        case .paw: return "pawprint.fill"
-        case .trophy: return "trophy.fill"
-        case .home: return "house.fill"
-        case .mail: return "envelope.fill"
-        case .chat: return "bubble.left.fill"
+        case .paw: return "tab_paw"
+        case .trophy: return "tab_trophy"
+        case .home: return "tab_home"
+        case .mail: return "tab_mail"
+        case .chat: return "tab_chat"
         }
     }
 }
@@ -28,10 +28,14 @@ struct TabBar: View {
                     HapticManager.shared.play(.button)
                     selection = tab
                 } label: {
-                    Image(systemName: tab.symbol)
-                        .font(.system(size: tab == .home ? 26 : 20, weight: .semibold))
-                        .foregroundStyle(selection == tab ? Theme.gold : Theme.textSecondary)
+                    Image(tab.iconAsset)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: selection == tab ? 38 : 32,
+                               height: selection == tab ? 38 : 32)
+                        .opacity(selection == tab ? 1 : 0.55)
                         .frame(maxWidth: .infinity)
+                        .animation(.snappy, value: selection)
                 }
                 .buttonStyle(.plain)
             }
