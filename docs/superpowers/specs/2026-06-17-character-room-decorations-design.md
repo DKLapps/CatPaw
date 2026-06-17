@@ -51,12 +51,19 @@
   `.stars(Int)` (порог суммарных звёзд). Закрывает комбинированную экономику; общая для котов
   и декораций.
 - `Cat` — `id: String`, `name: String`, `assetName: String`, `perk: CatPerk`, `unlock: UnlockRule`.
-- `DecorationCategory` — `.background` / `.floor` / `.window` / `.prop` (enum, Codable).
-- `DecorationItem` — `id: String`, `category: DecorationCategory`, `assetName: String`,
-  `unlock: UnlockRule`.
+- `DecorationCategory` — слот: `.room` / `.picture` / `.chair` / `.carpet` (enum, Codable,
+  расширяемо). `.room` — обязательный фон (цельная комната); остальные — необязательные
+  предметы.
+- `DecorationItem` — `id: String`, `category: DecorationCategory`, `layer: Int` (z-порядок
+  отрисовки), `assetName: String`, `unlock: UnlockRule`.
 - `Catalog` — статические данные: `cats: [Cat]`, `decorations: [DecorationItem]`, плюс
-  дефолты (стартовый кот, дефолтный вариант на каждую категорию). Определяется в Swift
+  дефолты (стартовый кот, дефолтный вариант на категорию). Определяется в Swift
   (типобезопасно, детерминированно); вынос в JSON — возможное будущее, как у уровней.
+
+Структура ассетов (фактическая): фон комнаты — **цельный** PNG (стена+пол+окно вместе),
+3 варианта (purple/blue/green). Предметы — отдельные слои с номером z-порядка в имени:
+картина (layer 1), кресло (layer 2), коврик (layer 3). Слот `.room` всегда занят; предметы
+опциональны и складываются в ZStack по возрастанию `layer`.
 
 Расширение `PlayerProgress` (обратносовместимый декодинг через `decodeIfPresent` + дефолты,
 по образцу `boosters`):
@@ -88,10 +95,10 @@
   Home → `RoomView`, Лапа → `LevelMapView`, Кубок/Письмо/Чат → `StubTabView`.
 - `TabBar` — компонент в `App/Components/` на токенах дизайн-системы (`Theme`). Иконки:
   кастомные PNG, если предоставлены, иначе SF Symbols-заглушки.
-- `RoomView` — ZStack слоёв из `equippedDecorations` в порядке фон→пол→окно→предметы, поверх
-  активный кот (`Image(named: cat.assetName)`), сверху `TopBarView`, карточка персонажа
-  (display-only: аватар + имя + «Lvl 1» + прогресс-бар-заглушка), кнопки «сменить кота» и
-  (Фаза 2) «декор».
+- `RoomView` — ZStack: фон-комната, затем предметы из `equippedDecorations` по возрастанию
+  `layer`, затем активный кот (`Image(named: cat.assetName)`) поверх; сверху `TopBarView` и
+  карточка персонажа (display-only: аватар + имя + «Lvl 1» + прогресс-бар-заглушка), кнопки
+  «сменить кота» и (Фаза 2) «декор».
 - `CatSelectView` — «CHOOSE your kitten»: карусель со стрелками (SF Symbols), лента с именем
   (переиспользуем `Tag.png`), подпись бонуса, кнопка действия (Выбрать / Купить за N /
   «откроется при N звёздах»). Достижима из комнаты; служит онбордингом для первого кота.
@@ -128,26 +135,22 @@
 
 ## Ассеты (PNG @3x, прозрачный фон; каждый — отдельный imageset; XcodeGen regenerate)
 
-**Коты (Фаза 1):** крупная фигура сидя, единый размер кадра (~700–800px @1x):
-`cat_peach`, `cat_snowy`, `cat_shadow` (расширяемо). Опц. круглый аватар для карточки
-(`cat_<id>_face`), иначе обрезается из основного.
+**Предоставлены пользователем (в `Assets/`):**
+- Коты: `Cat_peach.png`, `Cat_Snowy.png`, `Cat_shadow.png` → imagesets `cat_peach`,
+  `cat_snowy`, `cat_shadow`.
+- Фон комнаты (цельный, layer 0): `Layer_0_Room_purple/blue/green.png` → `room_purple`,
+  `room_blue`, `room_green`.
+- Предметы: `Layer_1_picture1.png` → `deco_picture1` (layer 1); `Layer_2_chair1.png` →
+  `deco_chair1` (layer 2); `Layer_3_carpet1.png` → `deco_carpet1` (layer 3).
 
-**Слои комнаты (послойно, на весь экран портрет ~1080×1920 @1x → дать @3x, прозрачность вне
-слоя):**
-- Стена/фон (≥2–3): `room_wall_<variant>` — стена+потолок+плинтус.
-- Пол (≥2–3): `room_floor_<variant>` — покрывает низ, выше прозрачно.
-- Окно со шторами (≥2–3): `room_window_<variant>` — на стене.
+Маппинг имя-файла → имя imageset фиксируется в `Catalog` (`assetName`). Все добавляются как
+imagesets (один универсальный образ), затем XcodeGen regenerate.
 
-**Предметы/мебель (Фаза 2, по готовности):** отдельные прозрачные PNG с понятным «низом»
-для привязки (ковёр, лежанка, растение, игрушка…).
-
-**Иконки таб-бара (5 шт., опционально; иначе SF Symbols):** `tab_paw`, `tab_trophy`,
-`tab_home`, `tab_mail`, `tab_chat` (~90×90 @1x).
+**Опционально/позже:** круглый аватар кота для карточки (`cat_<id>_face`) — иначе обрезается
+из основного; кастомные иконки таб-бара `tab_paw/trophy/home/mail/chat` (иначе SF Symbols);
+дополнительные варианты комнаты и предметов.
 
 Стрелки карусели и «+» — SF Symbols. Лента имени — существующий `Tag.png`.
-
-**Минимум для старта Фазы 1:** 3 кота + по 1 слою фон/пол/окно (можно нарезать из текущего
-макета комнаты). Остальные варианты и предметы — позже.
 
 ## Вне области (будущее)
 
