@@ -86,10 +86,17 @@ reset the board). Keep that isolation when touching `GameView`.
 - After adding any file or resource under `App/` or `GameCore/`, **regenerate the project**
   before building (XcodeGen). Adding a folder to `App/` auto-bundles it (e.g. `App/Audio/*.mp3`,
   `App/Fonts/*.ttf`, `App/Levels/*.json`).
-- Colors/fonts come from `App/Theme.swift` (exact Figma values; Titan One font registered at
-  runtime in `CatPawApp.init` via `FontRegistrar` — no Info.plist UIAppFonts).
+- **Design system lives in `App/Components/`.** `Theme.swift` is the token foundation — colors,
+  `Theme.titan(_:)` font, gradients (`screenGradient`, `playGradient`), and layout tokens
+  (`Theme.Spacing/Radius/Stroke`, translucent `surface`/`surfaceStrong`/`chipDark`/`scrim`). Build
+  screens from the components, not raw values: `PrimaryButtonStyle`/`SecondaryButtonStyle`
+  (`.buttonStyle(.primary(.large))`, `.secondary(fullWidth:)`), `ModalCard`, `ScreenBackground`,
+  `BoosterSlot`, `StarRow`, `SymbolIcon`, `CloseButton`, and the `.pillChip(_:)` / `.surfaceCard()`
+  modifiers. Titan One is registered at runtime in `CatPawApp.init` via `FontRegistrar` (no Info.plist
+  UIAppFonts). Each component has a `#Preview`; screens have previews using `ProgressStore()` + sample
+  `LevelConfig`.
 - **All on-screen text uses `Theme.titan`** (Titan One); `.font(.system…)` is reserved for SF
-  Symbols and emoji glyphs only. Shared UI atoms: `SymbolIcon` (asset-or-emoji), `CloseButton`.
+  Symbols and emoji glyphs only.
 - `AudioManager`/`HapticManager` are `@MainActor` `ObservableObject` singletons persisting flags
   to `UserDefaults`, toggled in `SettingsView`; play feedback alongside each other at event sites.
 

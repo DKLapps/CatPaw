@@ -25,7 +25,7 @@ struct TopBarView: View {
                 .font(.system(size: 18))
                 .foregroundStyle(.white)
                 .padding(9)
-                .background(.black.opacity(0.18), in: Circle())
+                .background(Theme.chipDark, in: Circle())
         }
         .buttonStyle(.plain)
     }
@@ -41,8 +41,7 @@ struct TopBarView: View {
                 .font(Theme.titan(11))
                 .foregroundStyle(.white.opacity(0.85)).monospacedDigit()
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(.black.opacity(0.18), in: Capsule())
+        .pillChip(.dark)
     }
 
     private func chip(icon: String, text: String, plus: Bool = false) -> some View {
@@ -56,8 +55,7 @@ struct TopBarView: View {
                         .foregroundStyle(Theme.playTop)
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(.black.opacity(0.18), in: Capsule())
+            .pillChip(.dark)
         }
         .buttonStyle(.plain)
         .disabled(!plus)
@@ -66,5 +64,14 @@ struct TopBarView: View {
     private func timeString(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds.rounded()))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+#Preview {
+    ZStack(alignment: .top) {
+        Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+        TopBarView(store: ProgressStore())
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
     }
 }

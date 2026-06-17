@@ -29,6 +29,8 @@ final class GameScene: SKScene {
 
     private var isAnimating = false
     private var isFinished = false
+    /// Whether the one-time level-appear animation has already played.
+    private var didAppear = false
     private var swipeStart: Position?
     private var swipeStartPoint: CGPoint?
 
@@ -72,7 +74,14 @@ final class GameScene: SKScene {
         setupEngine()
         layoutMetrics()
         applyBoosts()
-        placeBoard(engine.board)
+        // Guarantee the starting layout has a legal move (reshuffle silently if a
+        // freshly generated board happens to be a deadlock).
+        var setupRNG = SystemRandomNumberGenerator()
+        engine.shuffleUntilPlayable(using: &setupRNG)
+        // Animate the first appearance once we have a real size; if the scene is
+        // still zero-sized, the staggered fade-in plays from didChangeSize.
+        placeBoard(engine.board, fadeIn: size.width > 0)
+        if size.width > 0 { didAppear = true }
         buildIce()
         pushHUD()
     }
@@ -114,7 +123,10 @@ final class GameScene: SKScene {
         super.didChangeSize(oldSize)
         guard engine != nil, size.width > 0, !isAnimating else { return }
         layoutMetrics()
-        placeBoard(engine.board)
+        // Play the staggered appear animation the first time we get a real size;
+        // later resizes (rotation etc.) just re-lay the board out instantly.
+        placeBoard(engine.board, fadeIn: !didAppear)
+        didAppear = true
         buildIce()
     }
 
@@ -236,9 +248,20 @@ final class GameScene: SKScene {
                 let node = makeTileNode(for: tile)
                 node.position = point(for: position)
                 if fadeIn {
+                    // Diagonal wave: top-left tiles pop in first, bottom-right last.
+                    let delay = Double(row + col) * 0.035
                     node.alpha = 0
-                    node.setScale(0.6)
-                    node.run(.group([.fadeIn(withDuration: 0.25), .scale(to: 1, duration: 0.25)]))
+                    node.setScale(0.5)
+                    node.run(.sequence([
+                        .wait(forDuration: delay),
+                        .group([
+                            .fadeIn(withDuration: 0.22),
+                            .sequence([
+                                .scale(to: 1.12, duration: 0.18),
+                                .scale(to: 1, duration: 0.1),
+                            ]),
+                        ]),
+                    ]))
                 }
                 worldNode.addChild(node)
                 tileNodes[row][col] = node
@@ -341,7 +364,49 @@ final class GameScene: SKScene {
         engine.shuffle(using: &rng)
         onBoosterUsed?(.shuffle)
         placeBoard(engine.board, fadeIn: true)
-        run(.wait(forDuration: 0.28)) { [weak self] in self?.isAnimating = false }
+        run(.wait(forDuration: appearAnimationDuration)) { [weak self] in self?.isAnimating = false }
+    }
+
+    /// If the board has no legal move, reshuffle it into a playable layout with a
+    /// brief banner + appear animation, so the player is never stuck.
+    @discardableResult
+    private func resolveDeadlockIfNeeded() -> Bool {
+        guard !isFinished, !engine.hasPossibleMove else { return false }
+        var rng = SystemRandomNumberGenerator()
+        guard engine.shuffleUntilPlayable(using: &rng) else { return false }
+        isAnimating = true
+        AudioManager.shared.play(.boost)
+        HapticManager.shared.play(.boost)
+        showNoMovesBanner()
+        placeBoard(engine.board, fadeIn: true)
+        run(.wait(forDuration: appearAnimationDuration)) { [weak self] in self?.isAnimating = false }
+        return true
+    }
+
+    /// Wall-clock length of the staggered appear / shuffle animation.
+    private var appearAnimationDuration: TimeInterval {
+        Double((config.rows - 1) + (config.cols - 1)) * 0.035 + 0.34
+    }
+
+    /// A short centred "no moves" notice shown when the board auto-reshuffles.
+    private func showNoMovesBanner() {
+        let label = SKLabelNode(text: "No moves — shuffling!")
+        label.fontName = "TitanOne-Regular"
+        label.fontSize = tileSize * 0.42
+        label.fontColor = SKColor(red: 1.0, green: 0.95, blue: 0.55, alpha: 1)
+        label.verticalAlignmentMode = .center
+        label.horizontalAlignmentMode = .center
+        label.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        label.zPosition = 50
+        label.alpha = 0
+        label.setScale(0.6)
+        addChild(label)
+        label.run(.sequence([
+            .group([.fadeIn(withDuration: 0.18), .scale(to: 1, duration: 0.18)]),
+            .wait(forDuration: 0.5),
+            .group([.fadeOut(withDuration: 0.25), .scale(to: 0.6, duration: 0.25)]),
+            .removeFromParent(),
+        ]))
     }
 
     // MARK: Move resolution
@@ -393,6 +458,8 @@ final class GameScene: SKScene {
             isAnimating = false
             pushHUD()
             checkFinish()
+            // The board has settled; if the player is now stuck, reshuffle.
+            resolveDeadlockIfNeeded()
             return
         }
         applyStep(steps[index]) { [weak self] in

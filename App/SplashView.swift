@@ -21,23 +21,17 @@ struct SplashView: View {
                     .padding(.top, 8)
                 Spacer()
 
-                Button(action: onPlay) {
-                    Text("PLAY")
-                        .font(Theme.titan(24))
-                        .foregroundStyle(Theme.offWhite)
-                        .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(Theme.playGradient, in: Capsule())
-                }
-                Button(action: onRestore) {
-                    Text("Restore Progress")
-                        .font(Theme.titan(18))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .overlay(Capsule().stroke(.white, lineWidth: 2))
-                }
+                Button("PLAY", action: onPlay)
+                    .buttonStyle(.primary(.large))
+                Button("Restore Progress", action: onRestore)
+                    .buttonStyle(.secondary(.medium, fullWidth: true))
                 Spacer().frame(height: 30)
             }
             .padding(.horizontal, 36)
         }
     }
+}
+
+#Preview {
+    SplashView(onPlay: {}, onRestore: {})
 }

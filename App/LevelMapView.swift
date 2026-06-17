@@ -106,7 +106,9 @@ struct LevelMapView: View {
                     .opacity(unlocked ? 1 : 0.85)
 
                 if completed {
-                    starsRow(store.progress.stars(for: level)).offset(y: -2)
+                    StarRow(filled: store.progress.stars(for: level),
+                            size: 11, spacing: 1, emptyOpacity: 0.6)
+                        .offset(y: -2)
                 } else if unlocked {
                     Text("\(level)")
                         .font(Theme.titan(24))
@@ -130,16 +132,6 @@ struct LevelMapView: View {
         .buttonStyle(.plain)
         .disabled(!unlocked)
         .position(point)
-    }
-
-    private func starsRow(_ count: Int) -> some View {
-        HStack(spacing: 1) {
-            ForEach(0..<3, id: \.self) { i in
-                Image(systemName: i < count ? "star.fill" : "star")
-                    .font(.system(size: 11))
-                    .foregroundStyle(i < count ? .yellow : .white.opacity(0.6))
-            }
-        }
     }
 
     // MARK: Animated scenery
@@ -251,4 +243,8 @@ struct LevelMapView: View {
             }
         }
     }
+}
+
+#Preview {
+    LevelMapView(store: ProgressStore(), availableLevels: 10, onShop: {}, onSelectLevel: { _ in })
 }

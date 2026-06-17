@@ -1,6 +1,6 @@
 name: CatPaw
 options:
-  bundleIdPrefix: com.catpaw
+  bundleIdPrefix: com.dakacom
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -22,8 +22,10 @@ targets:
       storeKitConfiguration: CatPaw.storekit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.catpaw.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.dakacom.catpaw
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Paws World
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait

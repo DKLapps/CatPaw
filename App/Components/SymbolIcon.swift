@@ -21,3 +21,14 @@ struct SymbolIcon: View {
         }
     }
 }
+
+#Preview {
+    HStack(spacing: 16) {
+        SymbolIcon(symbol: "icon_coin", size: 40)
+        SymbolIcon(symbol: "icon_gem", size: 40)
+        SymbolIcon(symbol: "🧊", size: 40)
+        SymbolIcon(symbol: "🔨", size: 40)
+    }
+    .padding(40)
+    .background(Theme.purple)
+}

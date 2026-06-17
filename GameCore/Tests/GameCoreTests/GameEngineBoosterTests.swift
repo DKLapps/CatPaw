@@ -64,4 +64,51 @@ struct GameEngineBoosterTests {
 
         #expect(MatchFinder.findMatches(in: engine.board).isEmpty)
     }
+
+    let g = TileType.grayPaw
+
+    /// A cyclic Latin square: every row and column holds all three types, so no
+    /// single swap can line up three of a kind — a deadlock.
+    private var deadlock: Board {
+        Board(grid: [
+            [o, b, g],
+            [b, g, o],
+            [g, o, b],
+        ])
+    }
+
+    @Test("a deadlocked board reports no possible move")
+    func deadlockReportsNoMove() {
+        let engine = GameEngine(board: deadlock, provider: SequenceTileProvider(types: [o]))
+        #expect(!engine.hasPossibleMove)
+    }
+
+    @Test("shuffleUntilPlayable breaks a deadlock into a playable, match-free board")
+    func shuffleUntilPlayableBreaksDeadlock() {
+        let engine = GameEngine(board: deadlock, provider: SequenceTileProvider(types: [o]))
+        #expect(!engine.hasPossibleMove)
+
+        var rng = SeededGenerator(seed: 7)
+        let didShuffle = engine.shuffleUntilPlayable(using: &rng)
+
+        #expect(didShuffle)
+        #expect(engine.hasPossibleMove)
+        #expect(MatchFinder.findMatches(in: engine.board).isEmpty)
+    }
+
+    @Test("shuffleUntilPlayable leaves an already-playable board untouched")
+    func shuffleUntilPlayableNoOp() {
+        let board = Board(grid: [
+            [o, o, b, o],
+            [b, g, b, g],
+        ])
+        let engine = GameEngine(board: board, provider: SequenceTileProvider(types: [o]))
+        let before = engine.board
+
+        var rng = SeededGenerator(seed: 1)
+        let didShuffle = engine.shuffleUntilPlayable(using: &rng)
+
+        #expect(!didShuffle)
+        #expect(engine.board == before)
+    }
 }

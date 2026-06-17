@@ -157,6 +157,25 @@ public final class GameEngine<P: TileProvider> {
         board = BoardShuffler.shuffled(board, using: &rng)
     }
 
+    /// Whether the current board has any legal swap (false means deadlocked).
+    public var hasPossibleMove: Bool {
+        MoveFinder.hasPossibleMove(in: board)
+    }
+
+    /// Breaks a deadlock: if the board has no legal move, reshuffles until it
+    /// has one (and no standing matches). Returns whether a reshuffle happened.
+    @discardableResult
+    public func shuffleUntilPlayable<R: RandomNumberGenerator>(using rng: inout R) -> Bool {
+        guard !hasPossibleMove else { return false }
+        // Cap attempts so a degenerate board (too few tile types to ever yield a
+        // move) can't loop forever; we keep the last shuffle regardless.
+        for _ in 0..<32 {
+            board = BoardShuffler.shuffled(board, using: &rng)
+            if hasPossibleMove { break }
+        }
+        return true
+    }
+
     /// Places a special piece on the board (e.g. a pre-level boost's starting bomb).
     public func placeSpecial(_ kind: SpecialKind, at position: Position) {
         board = board.placingSpecial(kind, at: position)

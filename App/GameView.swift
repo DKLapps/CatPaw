@@ -24,6 +24,10 @@ struct GameView: View {
     var onClose: () -> Void
 
     @State private var scene: GameScene
+    // Bumped on replay to force SpriteView to recreate and present the fresh
+    // scene — SwiftUI's SpriteView does not re-present a new scene on a plain
+    // parameter change, so a replay would otherwise keep the finished board.
+    @State private var sceneID = 0
     // Plain @State (not @StateObject): this view stores the model but does NOT
     // subscribe to it, so HUD changes don't re-render the SpriteView.
     @State private var ui = GameUIModel()
@@ -46,14 +50,10 @@ struct GameView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                LinearGradient(
-                    colors: [Color(red: 0.42, green: 0.24, blue: 0.62),
-                             Color(red: 0.30, green: 0.16, blue: 0.48)],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                ScreenBackground()
 
                 SpriteView(scene: scene, options: [.allowsTransparency])
+                    .id(sceneID)
                     .ignoresSafeArea()
 
                 GameHeader(ui: ui, onClose: onClose)
@@ -96,6 +96,7 @@ struct GameView: View {
         wire(fresh)
         ui.finish = nil
         scene = fresh
+        sceneID += 1
     }
 }
 
@@ -117,8 +118,7 @@ private struct GameHeader: View {
                                 .font(Theme.titan(13))
                                 .foregroundStyle(goal.isDone ? .green : .white)
                         }
-                        .padding(.horizontal, 8).padding(.vertical, 6)
-                        .background(.white.opacity(0.15), in: Capsule())
+                        .pillChip(.strong)
                     }
                 }
                 Spacer()
@@ -128,8 +128,7 @@ private struct GameHeader: View {
                         .font(Theme.titan(15))
                         .monospacedDigit().foregroundStyle(.white)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(.white.opacity(0.18), in: Capsule())
+                .pillChip(.strong)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -153,31 +152,15 @@ private struct BoosterBar: View {
         VStack {
             Spacer()
             HStack(spacing: 18) {
-                button(symbol: "🔨", count: store.boosterCount(.hammer),
-                       action: { HapticManager.shared.play(.button); onHammer() })
-                button(symbol: "🔀", count: store.boosterCount(.shuffle),
-                       action: { HapticManager.shared.play(.button); onShuffle() })
+                BoosterSlot(symbol: "🔨", count: store.boosterCount(.hammer)) {
+                    HapticManager.shared.play(.button); onHammer()
+                }
+                BoosterSlot(symbol: "🔀", count: store.boosterCount(.shuffle)) {
+                    HapticManager.shared.play(.button); onShuffle()
+                }
             }
             .padding(.bottom, 28)
         }
-    }
-
-    private func button(symbol: String, count: Int, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Theme.boosterSlot.opacity(count > 0 ? 1 : 0.4))
-                    .frame(width: 64, height: 64)
-                    .overlay(Text(symbol).font(.system(size: 30)))
-                Text("\(count)")
-                    .font(Theme.titan(12))
-                    .foregroundStyle(.white)
-                    .padding(5)
-                    .background(Theme.badge, in: Circle())
-                    .offset(x: 8, y: -8)
-            }
-        }
-        .disabled(count == 0)
     }
 }
 
@@ -211,67 +194,50 @@ private struct ResultModal: View {
     let onHome: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 16) {
-                Text(finish.didWin ? "WELL DONE!" : "TRY AGAIN")
-                    .font(Theme.titan(28))
-                    .foregroundStyle(.white)
+        ModalCard(maxWidth: 320, spacing: 16, dismissOnBackdropTap: false) {
+            Text(finish.didWin ? "WELL DONE!" : "TRY AGAIN")
+                .font(Theme.titan(28))
+                .foregroundStyle(.white)
 
-                if finish.didWin {
-                    HStack(spacing: 10) {
-                        ForEach(0..<3, id: \.self) { i in
-                            Image(systemName: i < finish.stars ? "star.fill" : "star")
-                                .font(.system(size: 34))
-                                .foregroundStyle(i < finish.stars ? .yellow : .white.opacity(0.35))
-                        }
-                    }
-                }
-
-                VStack(spacing: 4) {
-                    Text("Your score").font(Theme.titan(13)).foregroundStyle(.white.opacity(0.8))
-                    Text("\(finish.score)")
-                        .font(Theme.titan(30))
-                        .foregroundStyle(.yellow)
-                }
-
-                if finish.didWin {
-                    primaryButton(nextLevelAvailable ? "NEXT LEVEL" : "BACK TO MAP",
-                                  action: nextLevelAvailable ? onNext : onHome)
-                    HStack(spacing: 18) {
-                        secondaryButton("Play Again", action: onReplay)
-                        secondaryButton("Home", action: onHome)
-                    }
-                } else {
-                    primaryButton("RETRY", action: onReplay)
-                    secondaryButton("Home", action: onHome)
-                }
+            if finish.didWin {
+                StarRow(filled: finish.stars)
             }
-            .padding(26)
-            .frame(maxWidth: 320)
-            .background(Theme.purple, in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.purpleBorder, lineWidth: 6))
-            .padding(.horizontal, 32)
-        }
-    }
 
-    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(Theme.titan(19))
-                .foregroundStyle(Theme.offWhite)
-                .frame(maxWidth: .infinity).padding(.vertical, 13)
-                .background(Theme.playGradient, in: Capsule())
-        }
-    }
+            VStack(spacing: 4) {
+                Text("Your score").font(Theme.titan(13)).foregroundStyle(.white.opacity(0.8))
+                Text("\(finish.score)")
+                    .font(Theme.titan(30))
+                    .foregroundStyle(.yellow)
+            }
 
-    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(Theme.titan(15))
-                .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 18).padding(.vertical, 9)
-                .overlay(Capsule().stroke(.white.opacity(0.4), lineWidth: 1.5))
+            if finish.didWin {
+                Button(nextLevelAvailable ? "NEXT LEVEL" : "BACK TO MAP",
+                       action: nextLevelAvailable ? onNext : onHome)
+                    .buttonStyle(.primary)
+                HStack(spacing: 18) {
+                    Button("Play Again", action: onReplay).buttonStyle(.secondary)
+                    Button("Home", action: onHome).buttonStyle(.secondary)
+                }
+            } else {
+                Button("RETRY", action: onReplay).buttonStyle(.primary)
+                Button("Home", action: onHome).buttonStyle(.secondary)
+            }
         }
     }
+}
+
+#Preview("Result — win") {
+    ResultModal(
+        finish: LevelFinish(didWin: true, stars: 2, score: 3450),
+        nextLevelAvailable: true,
+        onNext: {}, onReplay: {}, onHome: {}
+    )
+}
+
+#Preview("Result — lose") {
+    ResultModal(
+        finish: LevelFinish(didWin: false, stars: 0, score: 1200),
+        nextLevelAvailable: true,
+        onNext: {}, onReplay: {}, onHome: {}
+    )
 }

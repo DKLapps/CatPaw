@@ -3,9 +3,9 @@ import StoreKit
 /// The real-money gem packs (consumables). Product IDs match the bundled
 /// `CatPaw.storekit` configuration; in production they come from App Store Connect.
 enum GemPack: String, CaseIterable {
-    case small = "com.catpaw.gems.small"
-    case medium = "com.catpaw.gems.medium"
-    case large = "com.catpaw.gems.large"
+    case small = "com.dakacom.catpaw.gems.small"
+    case medium = "com.dakacom.catpaw.gems.medium"
+    case large = "com.dakacom.catpaw.gems.large"
 
     var gems: Int {
         switch self {

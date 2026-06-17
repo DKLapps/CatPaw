@@ -13,7 +13,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.catpaw.gems.small",
+      "productID" : "com.dakacom.catpaw.gems.small",
       "referenceName" : "Gems Small",
       "type" : "Consumable"
     },
@@ -28,7 +28,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.catpaw.gems.medium",
+      "productID" : "com.dakacom.catpaw.gems.medium",
       "referenceName" : "Gems Medium",
       "type" : "Consumable"
     },
@@ -43,7 +43,7 @@
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.catpaw.gems.large",
+      "productID" : "com.dakacom.catpaw.gems.large",
       "referenceName" : "Gems Large",
       "type" : "Consumable"
     }

@@ -1,9 +1,14 @@
 import SwiftUI
 import CoreText
 
-/// Centralised colors and fonts pulled from the Figma design, so the whole UI
-/// matches one source of truth.
+/// The design-system foundation: the single source of truth for colors, fonts,
+/// and layout tokens (spacing, radii, strokes) pulled from the Figma design.
+///
+/// Components in `App/Components/` are built from these tokens, and screens are
+/// built from those components — so the whole UI stays visually consistent.
 enum Theme {
+    // MARK: Colors
+
     // Purple surfaces
     static let purple = Color(hex: 0x672CAD)
     static let purpleBorder = Color(hex: 0xAC50EB)
@@ -30,30 +35,52 @@ enum Theme {
     static let buyGreen = Color(hex: 0x8CCC40)      // shop buy buttons
     static let selectGreen = Color(hex: 0x66D94D)   // selected-state outline
 
+    // Translucent surface tokens (overlay chrome on the purple background)
+    static let surface = Color.white.opacity(0.12)        // panels / rows / cards
+    static let surfaceStrong = Color.white.opacity(0.15)  // chips
+    static let chipDark = Color.black.opacity(0.18)       // chips on light maps
+    static let scrim = Color.black.opacity(0.5)           // modal backdrop
+
+    // MARK: Typography
+
     /// The game's display font (Titan One), registered at launch. This is the
     /// single typeface used for ALL text in the app.
     static func titan(_ size: CGFloat) -> Font { .custom("Titan One", size: size) }
 
+    // MARK: Gradients
+
     static let playGradient = LinearGradient(
         colors: [playTop, playBottom], startPoint: .top, endPoint: .bottom)
-}
 
-/// The standard close affordance — a white-on-pink filled X — so the close
-/// control looks identical on every modal and overlay. Plays tap feedback.
-struct CloseButton: View {
-    var action: () -> Void
+    /// The standard purple screen background used by gameplay and the shop.
+    static let screenGradient = LinearGradient(
+        colors: [Color(red: 0.42, green: 0.24, blue: 0.62),
+                 Color(red: 0.30, green: 0.16, blue: 0.48)],
+        startPoint: .top, endPoint: .bottom)
 
-    var body: some View {
-        Button {
-            AudioManager.shared.play(.button)
-            HapticManager.shared.play(.button)
-            action()
-        } label: {
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 30))
-                .foregroundStyle(.white, Theme.ribbonPink)
-        }
-        .buttonStyle(.plain)
+    // MARK: Layout tokens
+
+    /// Spacing scale — use instead of magic numbers for padding and stacks.
+    enum Spacing {
+        static let xs: CGFloat = 4
+        static let sm: CGFloat = 8
+        static let md: CGFloat = 12
+        static let lg: CGFloat = 18
+        static let xl: CGFloat = 26
+    }
+
+    /// Corner-radius scale for rounded surfaces.
+    enum Radius {
+        static let sm: CGFloat = 14
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 28
+    }
+
+    /// Stroke widths for outlines and borders.
+    enum Stroke {
+        static let thin: CGFloat = 2
+        static let select: CGFloat = 4
+        static let card: CGFloat = 6
     }
 }
 

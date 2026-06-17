@@ -69,13 +69,10 @@ struct RootView: View {
                     }
                 },
                 onNextLevel: {
+                    // Return to the level-select map; the just-won level's
+                    // successor is now unlocked there for the player to pick.
                     pendingBoosts = []
-                    let next = levelIndex + 1
-                    if next <= Self.availableLevels, store.canPlay {
-                        screen = .playing(levelIndex: next)
-                    } else {
-                        screen = .map
-                    }
+                    screen = .map
                 },
                 onClose: { screen = .map }
             )
@@ -89,4 +86,8 @@ struct RootView: View {
     private func levelName(_ index: Int) -> String {
         String(format: "level_%03d", index)
     }
+}
+
+#Preview {
+    RootView()
 }

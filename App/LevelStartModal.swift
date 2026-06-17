@@ -17,105 +17,61 @@ struct LevelStartModal: View {
     private let preLevelBoosts: [BoosterKind] = [.extraMoves, .bombStart]
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.5).ignoresSafeArea()
-                .onTapGesture(perform: onClose)
+        ModalCard(maxWidth: 340, showsClose: true, onClose: onClose) {
+            Text("LEVEL \(levelIndex)")
+                .font(Theme.titan(30))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 28).padding(.vertical, 8)
+                .background(Theme.ribbonPink, in: Capsule())
 
-            VStack(spacing: 18) {
-                Text("LEVEL \(levelIndex)")
-                    .font(Theme.titan(30))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 28).padding(.vertical, 8)
-                    .background(Theme.ribbonPink, in: Capsule())
+            Text("Your Goal")
+                .font(Theme.titan(18))
+                .foregroundStyle(.white)
 
-                Text("Your Goal")
-                    .font(Theme.titan(18))
-                    .foregroundStyle(.white)
-
-                HStack(spacing: 12) {
-                    ForEach(Array(goalChips.enumerated()), id: \.offset) { _, chip in
-                        VStack(spacing: 4) {
-                            SymbolIcon(symbol: chip.symbol, size: 40)
-                            Text("\(chip.count)")
-                                .font(Theme.titan(16))
-                                .foregroundStyle(.white)
-                        }
-                        .frame(width: 72, height: 84)
-                        .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 16))
+            HStack(spacing: 12) {
+                ForEach(Array(goalChips.enumerated()), id: \.offset) { _, chip in
+                    VStack(spacing: 4) {
+                        SymbolIcon(symbol: chip.symbol, size: 40)
+                        Text("\(chip.count)")
+                            .font(Theme.titan(16))
+                            .foregroundStyle(.white)
                     }
+                    .frame(width: 72, height: 84)
+                    .surfaceCard(fill: Theme.surfaceStrong)
                 }
-
-                Text("Select boosts:")
-                    .font(Theme.titan(16))
-                    .foregroundStyle(.white)
-
-                HStack(spacing: 14) {
-                    ForEach(preLevelBoosts, id: \.self) { boost in
-                        boostSlot(boost)
-                    }
-                }
-
-                Button {
-                    HapticManager.shared.play(.button)
-                    onPlay(Array(selected))
-                } label: {
-                    Text(canPlay ? "PLAY" : "NO LIVES")
-                        .font(Theme.titan(22))
-                        .foregroundStyle(Theme.offWhite)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(
-                            Theme.playGradient.opacity(canPlay ? 1 : 0.5),
-                            in: Capsule()
-                        )
-                }
-                .disabled(!canPlay)
             }
-            .padding(26)
-            .frame(maxWidth: 340)
-            .background(Theme.purple, in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.purpleBorder, lineWidth: 6))
-            .overlay(alignment: .topTrailing) {
-                CloseButton(action: onClose)
-                    .offset(x: 6, y: -6)
+
+            Text("Select boosts:")
+                .font(Theme.titan(16))
+                .foregroundStyle(.white)
+
+            HStack(spacing: 14) {
+                ForEach(preLevelBoosts, id: \.self) { boost in
+                    boostSlot(boost)
+                }
             }
-            .padding(.horizontal, 28)
+
+            Button(canPlay ? "PLAY" : "NO LIVES") {
+                HapticManager.shared.play(.button)
+                onPlay(Array(selected))
+            }
+            .buttonStyle(.primary(.medium, isEnabled: canPlay))
+            .disabled(!canPlay)
         }
     }
 
     private func boostSlot(_ boost: BoosterKind) -> some View {
         let owned = store.boosterCount(boost)
         let isSelected = selected.contains(boost)
-        return Button {
-            guard owned > 0 else { return }
+        return BoosterSlot(
+            symbol: symbol(boost),
+            count: owned,
+            isSelected: isSelected,
+            showsLockWhenEmpty: true
+        ) {
             HapticManager.shared.play(.button)
             if isSelected { selected.remove(boost) } else { selected.insert(boost) }
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(Theme.boosterSlot.opacity(owned > 0 ? 1 : 0.4))
-                    .frame(width: 64, height: 64)
-                    .overlay(Text(symbol(boost)).font(.system(size: 28)))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .stroke(Theme.selectGreen, lineWidth: isSelected ? 4 : 0)
-                    )
-                if owned > 0 {
-                    Text("\(owned)")
-                        .font(Theme.titan(11))
-                        .foregroundStyle(.white)
-                        .padding(4)
-                        .background(Theme.badge, in: Circle())
-                        .offset(x: 6, y: -6)
-                } else {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.brown.opacity(0.7))
-                        .offset(x: 4, y: -4)
-                }
-            }
         }
-        .buttonStyle(.plain)
-        .disabled(owned == 0)
     }
 
     private func symbol(_ boost: BoosterKind) -> String {
@@ -137,5 +93,26 @@ struct LevelStartModal: View {
                 return GoalDisplay(symbol: "🧊", count: config.ice.count)
             }
         }
+    }
+}
+
+#Preview {
+    ZStack {
+        Color(red: 0.36, green: 0.74, blue: 0.40).ignoresSafeArea()
+        LevelStartModal(
+            config: LevelConfig(
+                rows: 6, cols: 6,
+                allowedTypes: [.orangePaw, .brownPaw, .grayPaw],
+                limit: .moves(20),
+                goals: [.collect(.orangePaw, count: 15), .clearIce],
+                ice: [Position(row: 5, col: 1)],
+                starThresholds: [800, 2000, 4000]
+            ),
+            levelIndex: 3,
+            canPlay: true,
+            store: ProgressStore(),
+            onPlay: { _ in },
+            onClose: {}
+        )
     }
 }

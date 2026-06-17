@@ -12,12 +12,7 @@ struct ShopView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.42, green: 0.24, blue: 0.62),
-                         Color(red: 0.30, green: 0.16, blue: 0.48)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            ScreenBackground()
 
             VStack(spacing: 0) {
                 header
@@ -55,8 +50,7 @@ struct ShopView: View {
             SymbolIcon(symbol: symbol, size: 20)
             Text("\(value)").font(Theme.titan(14)).foregroundStyle(.white)
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(.white.opacity(0.15), in: Capsule())
+        .pillChip(.strong)
     }
 
     // MARK: Boosters
@@ -145,6 +139,10 @@ struct ShopView: View {
             .disabled(!enabled)
         }
         .padding(14)
-        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+        .surfaceCard()
     }
+}
+
+#Preview {
+    ShopView(store: ProgressStore(), onClose: {})
 }
