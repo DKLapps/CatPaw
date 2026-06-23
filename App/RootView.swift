@@ -7,6 +7,10 @@ struct RootView: View {
     @State private var screen: Screen = .splash
     @State private var pendingLevel: Int?
     @State private var pendingBoosts: [BoosterKind] = []
+    /// Which hub tab the home screen shows. Lifted here so leaving a level can
+    /// land the player on the level map (the `.paw` path tab) rather than the
+    /// default room.
+    @State private var hubTab: HubTab = .home
 
     private enum Screen: Equatable {
         case splash
@@ -32,7 +36,8 @@ struct RootView: View {
                     store: store,
                     availableLevels: Self.availableLevels,
                     onShop: { AudioManager.shared.play(.button); HapticManager.shared.play(.button); screen = .shop },
-                    onSelectLevel: { level in AudioManager.shared.play(.button); HapticManager.shared.play(.button); pendingLevel = level }
+                    onSelectLevel: { level in AudioManager.shared.play(.button); HapticManager.shared.play(.button); pendingLevel = level },
+                    tab: $hubTab
                 )
                 if let level = pendingLevel {
                     LevelStartModal(
@@ -69,12 +74,23 @@ struct RootView: View {
                     }
                 },
                 onNextLevel: {
-                    // Return to the level-select map; the just-won level's
-                    // successor is now unlocked there for the player to pick.
+                    // Return to the level-select map (the path tab); the just-won
+                    // level's successor is now unlocked there for the player to pick.
                     pendingBoosts = []
+                    hubTab = .paw
                     screen = .map
                 },
-                onClose: { screen = .map }
+                onHome: {
+                    // The explicit Home button goes to the room hub.
+                    pendingBoosts = []
+                    hubTab = .home
+                    screen = .map
+                },
+                onClose: {
+                    // Quitting a level returns to the map it was launched from.
+                    hubTab = .paw
+                    screen = .map
+                }
             )
             .id(levelIndex)
         }

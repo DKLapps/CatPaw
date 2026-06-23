@@ -7,8 +7,10 @@ struct MainTabView: View {
     var availableLevels: Int
     var onShop: () -> Void
     var onSelectLevel: (Int) -> Void
+    /// Lifted to the router so navigation can land the hub on a specific tab —
+    /// e.g. returning to the level map (path) after finishing a level.
+    @Binding var tab: HubTab
 
-    @State private var tab: HubTab = .home
     @State private var showCatSelect = false
     /// Decorate mode hides the tab bar so the room becomes a focused editor.
     @State private var isDecorating = false
@@ -45,5 +47,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView(store: ProgressStore(), availableLevels: 10,
-                onShop: {}, onSelectLevel: { _ in })
+                onShop: {}, onSelectLevel: { _ in }, tab: .constant(.home))
 }

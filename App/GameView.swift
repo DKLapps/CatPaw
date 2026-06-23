@@ -21,6 +21,9 @@ struct GameView: View {
     var nextLevelAvailable: Bool
     var onResult: (LevelFinish) -> Void
     var onNextLevel: () -> Void
+    /// The explicit Home button — returns to the room hub.
+    var onHome: () -> Void
+    /// Quitting via the top-left close button.
     var onClose: () -> Void
 
     @State private var scene: GameScene
@@ -36,6 +39,7 @@ struct GameView: View {
          boosts: [BoosterKind] = [], nextLevelAvailable: Bool,
          onResult: @escaping (LevelFinish) -> Void,
          onNextLevel: @escaping () -> Void,
+         onHome: @escaping () -> Void,
          onClose: @escaping () -> Void) {
         self.config = config
         self.levelIndex = levelIndex
@@ -43,6 +47,7 @@ struct GameView: View {
         self.nextLevelAvailable = nextLevelAvailable
         self.onResult = onResult
         self.onNextLevel = onNextLevel
+        self.onHome = onHome
         self.onClose = onClose
         _scene = State(initialValue: GameScene(config: config, boosts: boosts))
     }
@@ -50,10 +55,19 @@ struct GameView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Image(backgroundName)
-                    .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
+                // Frosted backdrop: blur + a soft scrim so the level art reads as
+                // mood/colour behind the board instead of competing with the tiles.
+                // The black base keeps the blurred edges dark (a subtle vignette)
+                // rather than showing through as a faded border.
+                ZStack {
+                    Color.black
+                    Image(backgroundName)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 16)
+                    Color.black.opacity(0.25)
+                }
+                .ignoresSafeArea()
 
                 SpriteView(scene: scene, options: [.allowsTransparency])
                     .id(sceneID)
@@ -72,7 +86,7 @@ struct GameView: View {
                     nextLevelAvailable: nextLevelAvailable,
                     onNext: onNextLevel,
                     onReplay: replay,
-                    onHome: onClose
+                    onHome: onHome
                 )
             }
             .onAppear {
@@ -220,8 +234,10 @@ private struct ResultModal: View {
             }
 
             if finish.didWin {
+                // Both land on the level map (path); for the last level there is
+                // simply no successor to pick yet.
                 Button(nextLevelAvailable ? "NEXT LEVEL" : "BACK TO MAP",
-                       action: nextLevelAvailable ? onNext : onHome)
+                       action: onNext)
                     .buttonStyle(.primary)
                 HStack(spacing: Theme.Spacing.lg) {
                     Button("Play Again", action: onReplay).buttonStyle(.secondary)
