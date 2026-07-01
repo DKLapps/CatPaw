@@ -1,22 +1,21 @@
 import SwiftUI
 
-/// A row of three (by default) stars showing how many were earned. Used on the
-/// result modal and, at a smaller size, on completed level-map nodes.
+/// A row of three stars showing how many were earned, rendered from a single
+/// baked `rate_0`…`rate_3` image (one asset per star count) rather than
+/// composited SF Symbols. Used on the result modal and, at a smaller size, on
+/// completed level-map nodes.
 struct StarRow: View {
     var filled: Int
     var total: Int = 3
     var size: CGFloat = 34
     var spacing: CGFloat = 10
-    var emptyOpacity: Double = 0.35
 
     var body: some View {
-        HStack(spacing: spacing) {
-            ForEach(0..<total, id: \.self) { i in
-                Image(systemName: i < filled ? "star.fill" : "star")
-                    .font(.system(size: size))
-                    .foregroundStyle(i < filled ? Theme.highlight : .white.opacity(emptyOpacity))
-            }
-        }
+        let rowWidth = CGFloat(total) * size + CGFloat(total - 1) * spacing
+        Image("rate_\(min(max(filled, 0), total))")
+            .resizable()
+            .scaledToFit()
+            .frame(width: rowWidth)
     }
 }
 
@@ -24,7 +23,7 @@ struct StarRow: View {
     VStack(spacing: Theme.Spacing.xl) {
         StarRow(filled: 2)
         StarRow(filled: 3)
-        StarRow(filled: 1, size: 11, spacing: 1, emptyOpacity: 0.6)
+        StarRow(filled: 1, size: 11, spacing: 1)
     }
     .padding(Theme.Spacing.xxl)
     .background(Theme.purple)

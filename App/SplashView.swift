@@ -8,17 +8,11 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             Theme.purple.ignoresSafeArea()
+            Image("welcome_bg")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
             VStack(spacing: Theme.Spacing.lg) {
-                Spacer()
-                Text("PURRING GAME")
-                    .font(Theme.TextStyle.headingSmall)
-                    .foregroundStyle(Theme.textSecondary)
-                Text("CAT PAW's!")
-                    .font(Theme.TextStyle.display)
-                    .foregroundStyle(Theme.textPrimary)
-                Text("🐾")
-                    .font(.system(size: 56))
-                    .padding(.top, Theme.Spacing.sm)
                 Spacer()
 
                 Button("PLAY", action: onPlay)

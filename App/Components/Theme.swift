@@ -52,6 +52,9 @@ enum Theme {
     static let textSecondary = Color.white.opacity(0.8)
     static let textMuted = Color.white.opacity(0.6)
     static let textShadow = Color.black.opacity(0.3)
+    /// Text on light/cream surfaces — e.g. the level number inside a map pin's
+    /// cream centre circle, where white text has no contrast.
+    static let textOnLight = Color(hex: 0x4A2170)
 
     // Semantic accents
     static let success = Color.green     // goal-complete / positive state

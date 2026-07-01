@@ -11,22 +11,25 @@ struct LevelMapView: View {
     @State private var showSettings = false
 
     private let nodeSize: CGFloat = 64
-    private let mapAspect: CGFloat = 4527.0 / 2556.0
+    private let mapAspect: CGFloat = 6210.0 / 1170.0
 
     /// Node positions as fractions of the map image (x, y-from-top), bottom → top.
-    /// Sampled on the painted path centre by `tools/path_sampler.swift` (10 levels;
-    /// the bridge spans y≈0.45–0.52, the river gap y≈0.56–0.63 is skipped).
+    /// Sampled on the painted road centre (alpha-tracked, since `road_bg` is a
+    /// transparent overlay rather than a flat-colour path) by walking the path
+    /// continuity from the bottom — the raw widest-run heuristic in
+    /// `tools/path_sampler.swift` picks up false-wide runs where this road's tight
+    /// switchbacks make a whole row opaque. Rerun/re-derive when the road art changes.
     private let pathPoints: [CGPoint] = [
-        CGPoint(x: 0.586, y: 0.875),
-        CGPoint(x: 0.635, y: 0.800),
-        CGPoint(x: 0.337, y: 0.720),
-        CGPoint(x: 0.563, y: 0.645),
-        CGPoint(x: 0.543, y: 0.520),
-        CGPoint(x: 0.477, y: 0.450),
-        CGPoint(x: 0.371, y: 0.390),
-        CGPoint(x: 0.307, y: 0.320),
-        CGPoint(x: 0.602, y: 0.255),
-        CGPoint(x: 0.357, y: 0.205),
+        CGPoint(x: 0.712, y: 0.900),
+        CGPoint(x: 0.295, y: 0.837),
+        CGPoint(x: 0.509, y: 0.770),
+        CGPoint(x: 0.679, y: 0.712),
+        CGPoint(x: 0.244, y: 0.649),
+        CGPoint(x: 0.728, y: 0.586),
+        CGPoint(x: 0.244, y: 0.523),
+        CGPoint(x: 0.731, y: 0.470),
+        CGPoint(x: 0.401, y: 0.398),
+        CGPoint(x: 0.438, y: 0.335),
     ]
 
     var body: some View {
@@ -53,7 +56,7 @@ struct LevelMapView: View {
     /// so it overflows the viewport and scrolls. Larger = more zoomed in. At 1.7
     /// the visible band is x∈[0.21,0.79], which keeps the castle + FINISH sign in
     /// frame at the top.
-    private let zoom: CGFloat = 1.7
+    private let zoom: CGFloat = 1
 
     private var mapScroll: some View {
         GeometryReader { geo in
@@ -63,6 +66,11 @@ struct LevelMapView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 ZStack(alignment: .topLeading) {
                     Image("map_bg")
+                        .resizable()
+                        .frame(width: mapW, height: mapH)
+                    // The winding road is a separate transparent overlay, aligned
+                    // pixel-for-pixel with map_bg, so it can be swapped per world.
+                    Image("road_bg")
                         .resizable()
                         .frame(width: mapW, height: mapH)
                     // Animated scenery, drawn over the painted map but behind the
@@ -95,36 +103,32 @@ struct LevelMapView: View {
         let completed = level < store.progress.highestUnlocked
         let isCurrent = unlocked && level == store.progress.highestUnlocked
 
+        // Since unlocked levels run 1...highestUnlocked, "completed" and
+        // "isCurrent" already partition every unlocked level — the pin art
+        // itself (not an extra overlay) now carries the completed/current/
+        // locked state, one asset per state.
+        let pinAsset = completed ? "pin_completed" : (isCurrent ? "pin_current" : "pin_locked")
+
         Button {
             if unlocked { onSelectLevel(level) }
         } label: {
             ZStack {
-                Image("node_platform")
+                Image(pinAsset)
                     .resizable().scaledToFit()
                     .frame(width: nodeSize * 1.5)
-                    // Locked nodes keep full color/opacity — the lock badge signals locked.
+                    // Locked nodes keep full color/opacity — the pin art + lock badge signal locked.
+
+                // Every state — completed, current, and locked — shows the level
+                // number centred on the pin's cream circle. Completed levels get
+                // the star row as a separate overlay on top, at its own fixed
+                // placement, independent of the number.
+                Text("\(level)")
+                    .font(Theme.TextStyle.heading)
+                    .foregroundStyle(Theme.textOnLight)
 
                 if completed {
-                    StarRow(filled: store.progress.stars(for: level),
-                            size: 11, spacing: 1, emptyOpacity: 0.6)
-                        .offset(y: -2)
-                } else if unlocked {
-                    Text("\(level)")
-                        .font(Theme.TextStyle.heading)
-                        .foregroundStyle(Theme.textPrimary)
-                        .shadow(color: Theme.textShadow, radius: 1, y: 1)
-                } else {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 22))
-                        .foregroundStyle(Theme.textPrimary)
-                        .shadow(color: Theme.textShadow, radius: 1, y: 1)
-                }
-
-                if isCurrent {
-                    Image("node_pin")
-                        .resizable().scaledToFit()
-                        .frame(height: nodeSize * 0.95)
-                        .offset(y: -nodeSize * 0.9)
+                    StarRow(filled: store.progress.stars(for: level), size: 32, spacing: 1)
+                        .offset(y: 24)
                 }
             }
         }
@@ -160,10 +164,12 @@ struct LevelMapView: View {
     /// is ever on-screen (the strip is zoomed 1.7× and centred), so every sprite
     /// stays within that range and clear of the path/castle/sign.
     private let decorations: [Deco] = [
-        // Trees near the castle, plus a few drifting leaves
-        Deco(asset: "deco_tree1",  x: 0.63, y: 0.155, widthFrac: 0.22, kind: .sway(2.5)),
-        Deco(asset: "deco_tree2",  x: 0.37, y: 0.225, widthFrac: 0.10, kind: .sway(3), phase: 0.6),
-        Deco(asset: "deco_leaves", x: 0.54, y: 0.115, widthFrac: 0.05, kind: .sway(9), phase: 0.4),
+        // Trees near the castle, plus a few drifting leaves — sat on the grassy
+        // ledge below the castle (y≈0.19–0.24 in the sky-castle art), not the
+        // castle facade itself.
+        Deco(asset: "deco_tree1",  x: 0.63, y: 0.235, widthFrac: 0.22, kind: .sway(2.5)),
+        Deco(asset: "deco_tree2",  x: 0.37, y: 0.230, widthFrac: 0.10, kind: .sway(3), phase: 0.6),
+        Deco(asset: "deco_leaves", x: 0.54, y: 0.205, widthFrac: 0.05, kind: .sway(9), phase: 0.4),
         // Individual butterflies fluttering over open grass, each on its own path
         Deco(asset: "deco_butterfly", x: 0.62, y: 0.29, widthFrac: 0.075, kind: .butterfly),
         Deco(asset: "deco_butterfly", x: 0.40, y: 0.25, widthFrac: 0.055, kind: .butterfly, phase: 0.7),
